@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/banner.png" width="320" alt="vitaflux: a PS Vita with a warm sunset on screen">
+</p>
+
 # vitaflux
 
 **Night Light for the PS Vita**: a warm, f.lux / Android-style screen tint you
