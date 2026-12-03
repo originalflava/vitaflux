@@ -1,0 +1,11 @@
+build/
+out/
+dist/
+tests/host_test
+tests/kernel_host_test
+*.o
+*.velf
+*.self
+.vscode/
+.DS_Store
+Thumbs.db
