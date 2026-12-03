@@ -7,13 +7,6 @@
 **Night Light for the PS Vita**: a warm, f.lux / Android-style screen tint you
 control from the Quick Menu, with 24/7 or scheduled modes in System Settings.
 
-```
- ──────────────────────────────────────────────
-  vitaflux: On                             [x]
-  [══════════════o─────────────────────────]
-  Intensity  2700 K
-```
-
 - **Quick Menu** (hold PS): on/off switch and a warmth slider (4000 K → 1900 K)
 - **Settings → Sound & Display → vitaflux**: mode, colour temperature,
   dimming, schedule and transition length
