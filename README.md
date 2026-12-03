@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" width="420" alt="vitaflux: a PS Vita with a warm sunset on screen">
+  <img src="docs/vitaflux.png" width="420" alt="vitaflux: a PS Vita with a warm sunset on screen">
 </p>
 
 # vitaflux
