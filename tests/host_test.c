@@ -65,6 +65,10 @@ int main(void) {
     nl_label_detail(&c, 0, buf, sizeof buf); CHECK(strcmp(buf, "Intensity  2800 K, dims 25%") == 0);
     c.enabled = 0; nl_label_detail(&c, 0, buf, 12); CHECK(strlen(buf) == 11);
 
+    /* diagnostics keys: off by default, -1 or 0..1000 */
+    { nl_config t; nl_config_default(&t); CHECK(t.test_r == -1 && t.test_g == -1 && t.test_b == -1);
+      nl_config_parse(&t, "test_r=1000\ntest_g=0\ntest_b=5000\n"); CHECK(t.test_r == 1000 && t.test_g == 0 && t.test_b == 1000);
+      nl_config_parse(&t, "test_r=-7\n"); CHECK(t.test_r == -1); }
     /* key access (Settings bridge) */
     { nl_config e; nl_config_default(&e); int v;
       CHECK(nl_config_get(&e, "dim", &v) == 0 && v == 0);

@@ -37,6 +37,7 @@ typedef struct {
     int most_kelvin;    /* slider right end (warmest) */
     int dim;            /* permille dimming at most_kelvin, scales with warmth */
     int tone;           /* NL_TONE_* */
+    int test_r, test_g, test_b; /* diagnostics: fixed gains (permille) while all >= 0; -1 = off */
     int on_min;         /* schedule: minute of day the night starts */
     int off_min;        /* schedule: minute of day the night ends */
     int transition_min; /* schedule: ramp length at each end */

@@ -18,6 +18,7 @@ void nl_config_default(nl_config *c) {
     c->most_kelvin = 1900;  /* slider right end: candle-orange, no blue */
     c->dim = 0;
     c->tone = NL_TONE_AMBER;
+    c->test_r = c->test_g = c->test_b = -1;
     c->on_min = 21 * 60;
     c->off_min = 7 * 60;
     c->transition_min = 30;
@@ -49,6 +50,9 @@ void nl_config_sanitize(nl_config *c) {
     c->kelvin = clampi(c->kelvin, c->most_kelvin, c->least_kelvin);
     c->dim = clampi(c->dim, 0, NL_DIM_MAX);
     c->tone = clampi(c->tone, NL_TONE_NATURAL, NL_TONE_SUNSET);
+    c->test_r = c->test_r < 0 ? -1 : clampi(c->test_r, 0, 1000);
+    c->test_g = c->test_g < 0 ? -1 : clampi(c->test_g, 0, 1000);
+    c->test_b = c->test_b < 0 ? -1 : clampi(c->test_b, 0, 1000);
     c->on_min = clampi(c->on_min, 0, 1439);
     c->off_min = clampi(c->off_min, 0, 1439);
     c->transition_min = clampi(c->transition_min, 0, 180);
@@ -72,6 +76,9 @@ static const struct {
     {"most_kelvin", offsetof(nl_config, most_kelvin)},
     {"dim", offsetof(nl_config, dim)},
     {"tone", offsetof(nl_config, tone)},
+    {"test_r", offsetof(nl_config, test_r)},
+    {"test_g", offsetof(nl_config, test_g)},
+    {"test_b", offsetof(nl_config, test_b)},
     {"on_min", offsetof(nl_config, on_min)},
     {"off_min", offsetof(nl_config, off_min)},
     {"transition_min", offsetof(nl_config, transition_min)},

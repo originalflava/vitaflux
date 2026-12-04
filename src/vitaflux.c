@@ -51,7 +51,7 @@
 
 #define FADE_TICK_US 16000
 #define POLL_US 2000000
-#define LOG_MAX_LINES 120
+#define LOG_MAX_LINES 400
 
 /* ---------- state ---------- */
 
@@ -187,11 +187,26 @@ static void log_status(void) {
 }
 
 static int g_sent_tone = -1;
+static int g_last_gains[3];
+static int g_test[3] = {-1, -1, -1}; /* diagnostics from the config, see nl_core.h */
+static int g_sent_test = -2;
+
+static int test_active(void) { return g_test[0] >= 0 && g_test[1] >= 0 && g_test[2] >= 0; }
+static int test_sig(void) { return test_active() ? g_test[0] * 1000000 + g_test[1] * 1000 + g_test[2] : -1; }
 
 static int send(nl_state s, int tone) {
     int g[3];
     nl_gains_tone(s.kelvin, s.dim, tone, g);
     g_sent_tone = tone;
+    g_sent_test = test_sig();
+    if (test_active()) {
+        g[0] = g_test[0];
+        g[1] = g_test[1];
+        g[2] = g_test[2];
+    }
+    g_last_gains[0] = g[0];
+    g_last_gains[1] = g[1];
+    g_last_gains[2] = g[2];
     int r = vitafluxSetGains(g[0], g[1], g[2]);
     if (r >= 0) g_now_k = s.kelvin;
     return r;
@@ -241,7 +256,13 @@ static int worker(SceSize args, void *argp) {
         int sod = sec_of_day();
         int level = suppress ? 0 : nl_level(&c, sod);
         nl_state target = nl_effective(&c, NL_NEUTRAL_K, level);
-        if (cur.kelvin >= 0 && c.tone != g_sent_tone) cur.kelvin = -1; /* tone changed: re-send now */
+        g_test[0] = c.test_r;
+        g_test[1] = c.test_g;
+        g_test[2] = c.test_b;
+        if (test_active() && level == 0) level = NL_LEVEL_MAX; /* test shows even when off */
+        target = nl_effective(&c, NL_NEUTRAL_K, level);
+        if (cur.kelvin >= 0 && (c.tone != g_sent_tone || test_sig() != g_sent_test))
+            cur.kelvin = -1; /* tone or test values changed: re-send now */
 
         if (!same(target, cur)) {
             int tint = target.kelvin != NL_NEUTRAL_K || target.dim != 0;
@@ -266,7 +287,9 @@ static int worker(SceSize args, void *argp) {
             }
             last_send = now_us();
             if (same(cur, target) && level % 100 == 0) {
-                nl_log("now %d K dim %d (level %d)\n", cur.kelvin, cur.dim, level);
+                nl_log("now %d K dim %d tone %d (level %d) -> gains R %d G %d B %d%s\n", cur.kelvin, cur.dim,
+                       c.tone, level, g_last_gains[0], g_last_gains[1], g_last_gains[2],
+                       test_active() ? " [TEST]" : "");
                 sceKernelDelayThread(100000);
                 log_status();
             }
