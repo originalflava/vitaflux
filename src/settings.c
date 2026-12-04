@@ -23,6 +23,7 @@
 #include <psp2/kernel/threadmgr.h>
 #include <psp2/io/fcntl.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <taihen.h>
 
 #include "nl_cfgio.h"
@@ -210,7 +211,7 @@ static char *xml_buffer(size_t need) {
 static int g_xml_calls;
 
 static int xml_load_hook(int ctx, void *buf, int size, int unk) {
-    if (g_xml_calls++ < 3) slog("xml_enter", size, (int)(unsigned)(SceSize)buf); /* before anything else: shows we got here */
+    if (g_xml_calls++ < 3) slog("xml_enter", size, (int)(uintptr_t)buf); /* before anything else: shows we got here */
     if (buf && size > 0 && (char *)buf != g_xml) {
         size_t n = 0;
         if (g_ready && is_sound_page((const char *)buf, size)) {
