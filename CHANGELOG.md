@@ -6,7 +6,8 @@
   look), **Amber** (new default, phone-style, less yellow), **Sunset** (deep
   orange), **Ember** (red-orange), **Red** (darkroom). Colour temperature still
   sets how warm; tone sets which colour you land on. Change it from the new
-  **Tone slider** in the Quick Menu or from Settings.
+  **Tone slider** in the Quick Menu, which blends smoothly between them, or
+  pick a named tone in Settings.
 - **Night backlight**: Normal, -20%, -35%, -50%, -65%. Lowers the PS Vita
   2000's LCD backlight below Sony's minimum while Night Light is on, for
   softer whites in the dark. It finds Sony's backlight table by its contents

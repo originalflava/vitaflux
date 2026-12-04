@@ -36,12 +36,12 @@ static const char nl_settings_fragment[] =
     "    <list_item id=\"nl_kelvin_20\" title=\"2000 K\" value=\"2000\"/>\n"
     "    <list_item id=\"nl_kelvin_21\" title=\"1900 K\" value=\"1900\"/>\n"
     "  </list>\n"
-    "  <list id=\"nl_tone\" key=\"/CONFIG/VITAFLUX/tone\" title=\"Tone\" description=\"From mild to strong: each step cuts more green and blue. Colour temperature still sets how warm.\">\n"
+    "  <list id=\"nl_tone\" key=\"/CONFIG/VITAFLUX/tone\" title=\"Tone\" description=\"From mild to strong: each step cuts more green and blue. The Quick Menu tone slider can also go in between.\">\n"
     "    <list_item id=\"nl_tone_0\" title=\"Natural (f.lux)\" value=\"0\"/>\n"
-    "    <list_item id=\"nl_tone_1\" title=\"Amber (phone-style)\" value=\"1\"/>\n"
-    "    <list_item id=\"nl_tone_2\" title=\"Sunset (deep orange)\" value=\"2\"/>\n"
-    "    <list_item id=\"nl_tone_3\" title=\"Ember (red-orange)\" value=\"3\"/>\n"
-    "    <list_item id=\"nl_tone_4\" title=\"Red (darkroom)\" value=\"4\"/>\n"
+    "    <list_item id=\"nl_tone_1\" title=\"Amber (phone-style)\" value=\"100\"/>\n"
+    "    <list_item id=\"nl_tone_2\" title=\"Sunset (deep orange)\" value=\"200\"/>\n"
+    "    <list_item id=\"nl_tone_3\" title=\"Ember (red-orange)\" value=\"300\"/>\n"
+    "    <list_item id=\"nl_tone_4\" title=\"Red (darkroom)\" value=\"400\"/>\n"
     "  </list>\n"
     "  <list id=\"nl_backlight\" key=\"/CONFIG/VITAFLUX/backlight\" title=\"Night backlight\" description=\"Lowers the LCD backlight below the normal minimum while Night Light is on (PS Vita 2000).\">\n"
     "    <list_item id=\"nl_backlight_0\" title=\"Normal\" value=\"1000\"/>\n"
@@ -272,7 +272,7 @@ static const char nl_settings_fragment[] =
 static const int nl_opt_mode[] = {0, 1};
 static const int nl_opt_kelvin[] = {4000, 3900, 3800, 3700, 3600, 3500, 3400, 3300, 3200, 3100, 3000, 2900, 2800, 2700, 2600, 2500, 2400, 2300, 2200, 2100, 2000, 1900};
 static const int nl_opt_dim[] = {0, 50, 100, 150, 250, 400};
-static const int nl_opt_tone[] = {0, 1, 2, 3, 4};
+static const int nl_opt_tone[] = {0, 100, 200, 300, 400};
 static const int nl_opt_backlight[] = {1000, 800, 650, 500, 350};
 static const int nl_opt_time[] = {0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345, 360, 375, 390, 405, 420, 435, 450, 465, 480, 495, 510, 525, 540, 555, 570, 585, 600, 615, 630, 645, 660, 675, 690, 705, 720, 735, 750, 765, 780, 795, 810, 825, 840, 855, 870, 885, 900, 915, 930, 945, 960, 975, 990, 1005, 1020, 1035, 1050, 1065, 1080, 1095, 1110, 1125, 1140, 1155, 1170, 1185, 1200, 1215, 1230, 1245, 1260, 1275, 1290, 1305, 1320, 1335, 1350, 1365, 1380, 1395, 1410, 1425};
 static const int nl_opt_transition[] = {0, 10, 20, 30, 45, 60, 90};

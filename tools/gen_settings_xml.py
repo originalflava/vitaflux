@@ -12,7 +12,7 @@ TIMES = list(range(0, 1440, 15))
 TRANSITIONS = [(0, "Instant"), (10, "10 min"), (20, "20 min"), (30, "30 min"), (45, "45 min"), (60, "1 hour"), (90, "1.5 hours")]
 MODES = [(0, "Always on (24/7)"), (1, "Custom schedule")]
 BACKLIGHTS = [(1000, "Normal"), (800, "-20%"), (650, "-35%"), (500, "-50%"), (350, "-65%")]
-TONES = [(0, "Natural (f.lux)"), (1, "Amber (phone-style)"), (2, "Sunset (deep orange)"), (3, "Ember (red-orange)"), (4, "Red (darkroom)")]
+TONES = [(0, "Natural (f.lux)"), (100, "Amber (phone-style)"), (200, "Sunset (deep orange)"), (300, "Ember (red-orange)"), (400, "Red (darkroom)")]
 
 def a(**kw):
     return " ".join(f"{k}={quoteattr(str(v))}" for k, v in kw.items())
@@ -36,7 +36,7 @@ xml = "\n".join([
     toggle("enabled", "Night Light", "Same switch as in the Quick Menu (hold the PS button)."),
     lst("mode", "Mode", MODES, "Always on keeps it warm 24/7. Custom schedule follows the times below."),
     lst("kelvin", "Colour temperature", [(k, f"{k} K") for k in KELVINS], "Also on the Quick Menu slider. Lower is warmer."),
-    lst("tone", "Tone", TONES, "From mild to strong: each step cuts more green and blue. Colour temperature still sets how warm."),
+    lst("tone", "Tone", TONES, "From mild to strong: each step cuts more green and blue. The Quick Menu tone slider can also go in between."),
     lst("backlight", "Night backlight", BACKLIGHTS, "Lowers the LCD backlight below the normal minimum while Night Light is on (PS Vita 2000)."),
     lst("dim", "Dim as it gets warmer", DIMS, "Lowers screen brightness along with the colour temperature."),
     f'  <label {a(id="nl_schedule_label", title="Custom schedule")}/>',

@@ -8,7 +8,7 @@
 control from the Quick Menu, with 24/7 or scheduled modes in System Settings.
 
 - **Quick Menu** (hold PS): on/off switch, a warmth slider (4000 K → 1900 K) and a
-  tone slider (Natural → Amber → Sunset → Ember → Red)
+  tone slider that blends smoothly from Natural through Amber, Sunset and Ember to Red
 - **Settings → Sound & Display → vitaflux**: mode, colour temperature,
   dimming, schedule and transition length
 - **Always on (24/7)** or a **custom schedule** with gradual, f.lux-style

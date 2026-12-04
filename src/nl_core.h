@@ -25,10 +25,12 @@ enum { NL_MODE_ALWAYS = 0, NL_MODE_SCHEDULE = 1 };
  * reads yellowish); Amber = green^1.5 (phone-style); Sunset = green^2, blue^1.5. */
 /* Tones, from mildest to strongest. Values are stored in the config, so
  * existing ones never change; new tones are appended. */
-enum { NL_TONE_NATURAL = 0, NL_TONE_AMBER = 1, NL_TONE_SUNSET = 2, NL_TONE_EMBER = 3, NL_TONE_RED = 4 };
+enum { NL_TONE_NATURAL = 0, NL_TONE_AMBER = 100, NL_TONE_SUNSET = 200, NL_TONE_EMBER = 300, NL_TONE_RED = 400 };
+/* tone is continuous 0..NL_TONE_RED: values between two named stops blend them. */
+#define NL_TONE_STEP 100
 
 /* Bump when defaults change in a way saved configs should pick up. */
-#define NL_CFG_REV 2
+#define NL_CFG_REV 3
 
 typedef struct {
     int rev;            /* config revision (NL_CFG_REV) */
@@ -38,7 +40,7 @@ typedef struct {
     int least_kelvin;   /* slider left end (least warm) */
     int most_kelvin;    /* slider right end (warmest) */
     int dim;            /* permille dimming at most_kelvin, scales with warmth */
-    int tone;           /* NL_TONE_* */
+    int tone;           /* 0..NL_TONE_RED, named stops NL_TONE_* */
     int backlight;      /* night backlight, permille of Sony's levels (1000 = normal, min 350) */
     int test_r, test_g, test_b; /* diagnostics: fixed gains (permille) while all >= 0; -1 = off */
     int on_min;         /* schedule: minute of day the night starts */
@@ -100,10 +102,10 @@ int nl_fade(int from, int to, int64_t elapsed_us, int64_t duration_us);
 /* UI text. */
 void nl_label_title(const nl_config *c, char *buf, size_t size);
 void nl_label_detail(const nl_config *c, int now_kelvin, char *buf, size_t size);
-/* Tone slider: raw bar value -> NL_TONE_* (nearest stop), and back. */
+/* Tone slider: raw bar value -> tone 0..NL_TONE_RED (continuous), and back. */
 int nl_raw_to_tone(float raw, float full_scale);
 float nl_tone_to_raw(int tone, float full_scale);
-const char *nl_tone_name(int tone);
+const char *nl_tone_name(int tone); /* nearest named stop */
 void nl_label_tone(const nl_config *c, char *buf, size_t size); /* "Tone  Amber" */
 void nl_format_hhmm(int minute_of_day, char out[6]);
 

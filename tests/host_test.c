@@ -183,20 +183,26 @@ int main(void) {
             CHECK(g[0] == 1000 && g[1] <= prev[1] && g[2] <= prev[2]); memcpy(prev, g, sizeof g); } }
         for (int t = 0; t <= NL_TONE_RED; t++) { nl_gains_tone(6500, 0, t, g); CHECK(g[0] == 1000 && g[1] == 1000 && g[2] == 1000); }
         nl_gains_tone(2700, 0, NL_TONE_RED, g); CHECK(g[1] < 250 && g[2] < 60);
-        { nl_config c; nl_config_default(&c); c.tone = 4; nl_config_sanitize(&c); CHECK(c.tone == 4);
-          c.tone = 9; nl_config_sanitize(&c); CHECK(c.tone == NL_TONE_RED); }
-        for (int t = 0; t <= NL_TONE_RED; t++) {         /* tone slider round trip, both scales */
+        { nl_config c; nl_config_default(&c); c.tone = 250; nl_config_sanitize(&c); CHECK(c.tone == 250);
+          c.tone = 900; nl_config_sanitize(&c); CHECK(c.tone == NL_TONE_RED); }
+        for (int t = 0; t <= NL_TONE_RED; t++) {         /* tone slider round trip, both scales, no snapping */
           CHECK(nl_raw_to_tone(nl_tone_to_raw(t, 100.0f), 100.0f) == t);
           CHECK(nl_raw_to_tone(nl_tone_to_raw(t, 1.0f), 1.0f) == t); }
         CHECK(nl_raw_to_tone(-5.0f, 100.0f) == 0 && nl_raw_to_tone(500.0f, 100.0f) == NL_TONE_RED);
-        CHECK(nl_raw_to_tone(12.4f, 100.0f) == 0 && nl_raw_to_tone(12.6f, 100.0f) == 1 && nl_raw_to_tone(0.0f/0.0f, 100.0f) == 0);
+        CHECK(nl_raw_to_tone(37.5f, 100.0f) == 150 && nl_raw_to_tone(0.0f/0.0f, 100.0f) == 0);
+        { int a[3], b[3]; nl_gains_tone(2700, 0, 150, g); nl_gains_tone(2700, 0, 100, a); nl_gains_tone(2700, 0, 200, b);
+          CHECK(g[1] < a[1] && g[1] > b[1] && g[2] <= a[2] && g[2] >= b[2]); }       /* in-between blends */
+        { nl_config c; nl_config_default(&c); c.rev = 2; c.tone = 2; nl_config_migrate(&c); CHECK(c.tone == NL_TONE_SUNSET);
+          c.rev = 2; c.tone = 0; nl_config_migrate(&c); CHECK(c.tone == 0);
+          c.tone = 250; nl_config_migrate(&c); CHECK(c.tone == 250); }
         { nl_config c; nl_config_default(&c); char lb[32]; nl_label_tone(&c, lb, sizeof lb); CHECK(strcmp(lb, "Tone  Amber") == 0);
-          c.tone = 4; nl_label_tone(&c, lb, sizeof lb); CHECK(strcmp(lb, "Tone  Red") == 0); }
+          c.tone = 400; nl_label_tone(&c, lb, sizeof lb); CHECK(strcmp(lb, "Tone  Red") == 0);
+          c.tone = 260; nl_label_tone(&c, lb, sizeof lb); CHECK(strcmp(lb, "Tone  Ember") == 0); }
         printf("\n  K     natural        amber          sunset\n");
         int tk[] = {2200, 2700, 3200, 4000};
-        for (unsigned i = 0; i < 4; i++) { nl_gains_tone(tk[i],0,0,n); nl_gains_tone(tk[i],0,1,am); nl_gains_tone(tk[i],0,2,su);
+        for (unsigned i = 0; i < 4; i++) { nl_gains_tone(tk[i],0,0,n); nl_gains_tone(tk[i],0,100,am); nl_gains_tone(tk[i],0,200,su);
           printf("%5d  %4d %4d %4d  %4d %4d %4d  %4d %4d %4d\n", tk[i], n[0],n[1],n[2], am[0],am[1],am[2], su[0],su[1],su[2]); }
-        for (int t = 0; t <= NL_TONE_RED; t++) for (int k = 1900; k <= 4500; k += 50) for (int d = 0; d <= NL_DIM_MAX; d += 50) {
+        for (int t = 0; t <= NL_TONE_RED; t += 25) for (int k = 1900; k <= 4500; k += 50) for (int d = 0; d <= NL_DIM_MAX; d += 50) {
           nl_gains_tone(k, d, t, g); int mx = g[0] > g[1] ? (g[0] > g[2] ? g[0] : g[2]) : (g[1] > g[2] ? g[1] : g[2]);
           CHECK(g[0] >= 0 && g[1] >= 0 && g[2] >= 0 && mx >= 300 && mx <= 1000); } }
       /* everything the UI can produce passes the kernel's own validation */

@@ -409,7 +409,6 @@ static BUTTON_HANDLER(on_tone) {
     nl_log("tone event 0x%X raw=%d/1000 of scale %d -> tone %d\n", (unsigned)eventId,
            (int)(raw * 1000.0f), (int)g_slider_scale, t);
     cfg_change("tone", t);
-    QuickMenuRebornSetSlidebarValue(TONE_SLIDER_ID, nl_tone_to_raw(t, g_slider_scale)); /* snap */
     refresh_labels();
     kick();
 }

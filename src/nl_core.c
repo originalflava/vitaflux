@@ -39,6 +39,10 @@ void nl_config_migrate(nl_config *c) {
         c->dim = d.dim;
         if (c->kelvin > 3000) c->kelvin = d.kelvin; /* was too yellow */
     }
+    if (c->rev < 3) {
+        /* v3: tone went from stop numbers 0..4 to a continuous 0..400. */
+        if (c->tone > 0 && c->tone <= 4) c->tone *= NL_TONE_STEP;
+    }
     c->rev = NL_CFG_REV;
     nl_config_sanitize(c);
 }
@@ -311,9 +315,22 @@ static int pow3(int x) { return pow2(x) * x / 1000; }
 static int pow4(int x) { return pow2(pow2(x)); }
 static int pow5(int x) { return pow4(x) * x / 1000; }
 
+/* Apply one named tone stop (0..4) to sRGB-encoded white-point weights. */
+static void tone_stop(int stop, const int w[3], int out[3]) {
+    out[0] = w[0];
+    switch (stop) {
+    case 0: out[1] = w[1];       out[2] = w[2];       break; /* Natural */
+    case 1: out[1] = pow15(w[1]); out[2] = w[2];       break; /* Amber   */
+    case 2: out[1] = pow2(w[1]);  out[2] = pow15(w[2]); break; /* Sunset  */
+    case 3: out[1] = pow3(w[1]);  out[2] = pow2(w[2]);  break; /* Ember   */
+    default: out[1] = pow5(w[1]); out[2] = pow4(w[2]);  break; /* Red     */
+    }
+}
+
 void nl_gains_tone(int kelvin, int dim, int tone, int out[3]) {
     kelvin = clampi(kelvin, NL_MIN_K, NL_NEUTRAL_K);
     dim = clampi(dim, 0, NL_DIM_MAX);
+    tone = clampi(tone, NL_TONE_NATURAL, NL_TONE_RED);
     int i = (kelvin - NL_MIN_K) / 100, frac = (kelvin - NL_MIN_K) % 100;
     int w[3];
     for (int ch = 0; ch < 3; ch++) {
@@ -321,19 +338,14 @@ void nl_gains_tone(int kelvin, int dim, int tone, int out[3]) {
         int b = i < 55 ? nl_blackbody[i + 1][ch] : a;
         w[ch] = a + (b - a) * frac / 100;
     }
-    if (tone == NL_TONE_AMBER) {
-        w[1] = pow15(w[1]);
-    } else if (tone == NL_TONE_SUNSET) {
-        w[1] = pow2(w[1]);
-        w[2] = pow15(w[2]);
-    } else if (tone == NL_TONE_EMBER) {
-        w[1] = pow3(w[1]);
-        w[2] = pow2(w[2]);
-    } else if (tone == NL_TONE_RED) {
-        w[1] = pow5(w[1]);
-        w[2] = pow4(w[2]);
+    int lo = tone / NL_TONE_STEP, t = tone % NL_TONE_STEP;
+    int x[3], y[3];
+    tone_stop(lo, w, x);
+    if (t) tone_stop(lo + 1, w, y);
+    for (int ch = 0; ch < 3; ch++) {
+        int v = t ? x[ch] + (y[ch] - x[ch]) * t / NL_TONE_STEP : x[ch];
+        out[ch] = v * (NL_GAIN_ONE - dim) / NL_GAIN_ONE;
     }
-    for (int ch = 0; ch < 3; ch++) out[ch] = w[ch] * (NL_GAIN_ONE - dim) / NL_GAIN_ONE;
 }
 
 void nl_gains(int kelvin, int dim, int out[3]) { nl_gains_tone(kelvin, dim, NL_TONE_NATURAL, out); }
@@ -415,7 +427,8 @@ float nl_tone_to_raw(int tone, float full_scale) {
 
 const char *nl_tone_name(int tone) {
     static const char *const names[] = {"Natural", "Amber", "Sunset", "Ember", "Red"};
-    return names[clampi(tone, NL_TONE_NATURAL, NL_TONE_RED)];
+    tone = clampi(tone, NL_TONE_NATURAL, NL_TONE_RED);
+    return names[(tone + NL_TONE_STEP / 2) / NL_TONE_STEP];
 }
 
 void nl_label_tone(const nl_config *c, char *buf, size_t size) {
