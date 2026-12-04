@@ -135,7 +135,8 @@ release with the zip attached.
 ### Debugging
 
 `ux0:data/vitaflux.log` (Quick Menu plugin) and `ux0:data/vitaflux_settings.log`
-(Settings plugin). Kernel status codes in the log: `0x0001xx01` tint on,
+(Settings plugin); older entries move to `….log.old` once a log grows past
+64 KB / 32 KB. Kernel status codes in the log: `0x0001xx01` tint on,
 `…02` original colours, `…03` waiting for the screen (asleep/HDMI), `…04`
 refused (the colour matrix didn't look as expected; nothing was changed).
 

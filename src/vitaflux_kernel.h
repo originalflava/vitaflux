@@ -15,7 +15,9 @@ enum {
     VF_STATUS_UNSUPPORTED = 4, /* matrix registers didn't look native: refused, untouched */
     VF_STATUS_IO_ERROR = 5,    /* could not map the display registers */
 };
-/* Bits 8..15: backlight table state (vitafluxSetBacklight) */
+/* Bits 24..31: backlight table state (vitafluxSetBacklight).
+ * Status layout: bits 0-7 VF_STATUS_*, bit 8 tinted, bit 9 pending,
+ * bits 16-23 VF_API_VERSION, bits 24-31 VF_BL_*. */
 enum {
     VF_BL_IDLE = 0,        /* never requested */
     VF_BL_ON = 1,          /* lowered table in place */

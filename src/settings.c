@@ -145,7 +145,7 @@ static int reg_get_int(const char *category, const char *name, int *value) {
 
 static int reg_set_int(const char *category, const char *name, int value) {
     if (ours(category)) {
-        int r = nl_cfg_update(name, value, 0, 0, 0);
+        int r = nl_cfg_update(name, value, 0, 0, 0, 0);
         slog(name ? name : "?", value, r);
         return r < 0 ? -1 : 0;
     }
@@ -312,6 +312,8 @@ static int guard_thread(SceSize args, void *argp) {
 int module_start(SceSize argc, const void *args) {
     (void)argc;
     (void)args;
+    nl_cfg_set_tmp(NL_CFG_TMP_SETTINGS);
+    nl_log_rotate(LOG_PATH, LOG_PATH ".old", 32 * 1024);
     SceUID gfd = sceIoOpen(GUARD_PATH, SCE_O_RDONLY, 0);
     if (gfd >= 0) {
         sceIoClose(gfd);

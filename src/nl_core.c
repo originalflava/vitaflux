@@ -152,6 +152,15 @@ static int parse_int(const char *p, int *out) {
     return 1;
 }
 
+int nl_config_text_complete(const char *text) {
+    if (!text || !*text) return 0;
+    const char *end = text;
+    while (*end) end++;
+    int v;
+    /* nl_config_format writes boot_delay_ms last, then a newline */
+    return end[-1] == '\n' && nl_kv_get(text, k_keys[NKEYS - 1].key, &v) == 0;
+}
+
 int nl_kv_get(const char *text, const char *key, int *value) {
     const char *line = text;
     while (line && *line) {

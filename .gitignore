@@ -9,3 +9,4 @@ tests/kernel_host_test
 .vscode/
 .DS_Store
 Thumbs.db
+tests/cfgio_host_test

@@ -154,8 +154,9 @@ static int poll_cfg_file(void) {
     int changed = 0;
     lock();
     nl_config c;
-    nl_cfg_load(&c, text, sizeof text);
-    if (sceClibStrncmp(text, g_cfg_text, sizeof text) != 0) {
+    /* A file caught mid-save by the Settings plugin: keep what we have. */
+    if (nl_cfg_load(&c, text, sizeof text) != NL_CFG_PARTIAL &&
+        sceClibStrncmp(text, g_cfg_text, sizeof text) != 0) {
         g_cfg = c;
         sceClibStrncpy(g_cfg_text, text, sizeof g_cfg_text);
         changed = 1;
@@ -168,7 +169,7 @@ static int poll_cfg_file(void) {
 static void cfg_change(const char *key, int value) {
     lock();
     nl_config c;
-    if (nl_cfg_update(key, value, &c, g_cfg_text, sizeof g_cfg_text) >= 0) {
+    if (nl_cfg_update(key, value, &g_cfg, &c, g_cfg_text, sizeof g_cfg_text) >= 0) {
         g_cfg = c;
     } else {
         nl_config_set(&g_cfg, key, value); /* keep working even if the save failed */
@@ -485,11 +486,12 @@ int _start(SceSize args, const void *argp) __attribute__((weak, alias("module_st
 int module_start(SceSize args, const void *argp) {
     (void)args;
     (void)argp;
+    nl_log_rotate(LOG_PATH, LOG_PATH ".old", 64 * 1024);
     nl_cfg_load(&g_cfg, g_cfg_text, sizeof g_cfg_text);
 
     /* Crash guard: if the last boot-time apply never finished, don't try again. */
     if (file_exists(PENDING_PATH)) {
-        nl_cfg_update("apply_at_boot", 0, &g_cfg, g_cfg_text, sizeof g_cfg_text);
+        nl_cfg_update("apply_at_boot", 0, &g_cfg, &g_cfg, g_cfg_text, sizeof g_cfg_text);
         sceIoRemove(PENDING_PATH);
         nl_log("previous boot apply did not finish: apply_at_boot disabled\n");
     }

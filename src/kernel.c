@@ -44,6 +44,15 @@
 #define NATIVE_MIN 256 /* 0.5 */
 #define NATIVE_MAX 768 /* 1.5 */
 
+/* Requests are published by one producer (the Quick Menu plugin's worker
+ * thread) and consumed here, possibly on another core: values first, barrier,
+ * then the sequence number; the reader does the reverse. */
+#ifdef VF_HOST_TEST
+#define DMB() __sync_synchronize()
+#else
+#define DMB() __asm__ volatile("dmb ish" ::: "memory")
+#endif
+
 static SceUID g_sema = -1, g_thread = -1, g_block = -1;
 static volatile uint32_t *g_regs;
 static volatile int g_stop;
@@ -257,6 +266,8 @@ static void apply_backlight(int permille) {
     }
     g_bl_inject = taiInjectDataForKernel(KERNEL_PID, g_lcd_modid, 0, g_lcd_off, t, LCD_LEVELS);
     if (g_bl_inject < 0) {
+        g_bl_inject = -1;
+        lcd_refresh(); /* Sony's table is back in place: make it take effect */
         g_bl_status = VF_BL_INJECT_FAILED;
         return;
     }
@@ -264,59 +275,80 @@ static void apply_backlight(int permille) {
     g_bl_status = VF_BL_ON;
 }
 
+enum { STEP_IDLE, STEP_AGAIN, STEP_LATER };
+
+/* One pass over a pending backlight request. */
+static int backlight_step(void) {
+    unsigned bseq = g_bl_seq;
+    if (g_bl_done == bseq) return STEP_IDLE;
+    DMB();
+    int want = g_bl_req;
+    if (want < VF_GAIN_ONE && !handheld_active()) return STEP_LATER; /* HDMI / asleep */
+    apply_backlight(want);
+    g_bl_done = bseq;
+    return STEP_AGAIN;
+}
+
+/* One pass over a pending colour request. */
+static int gains_step(void) {
+    unsigned seq = g_req_seq;
+    if (g_done_seq == seq) return STEP_IDLE;
+    DMB();
+    int gain[3] = {g_req[0], g_req[1], g_req[2]};
+    int identity = gain[0] == VF_GAIN_ONE && gain[1] == VF_GAIN_ONE && gain[2] == VF_GAIN_ONE;
+
+    if (identity && !g_owned[0] && !g_owned[1]) {
+        g_status = VF_STATUS_OFF;
+        g_done_seq = seq;
+        return STEP_AGAIN;
+    }
+    if (!handheld_active()) { /* asleep or on HDMI: try again later */
+        g_status = VF_STATUS_DEFERRED;
+        return STEP_LATER;
+    }
+    if (map_registers() < 0) {
+        g_status = VF_STATUS_IO_ERROR;
+        g_done_seq = seq;
+        return STEP_AGAIN;
+    }
+    if (wait_vblank() < 0) {
+        g_status = VF_STATUS_DEFERRED;
+        return STEP_LATER;
+    }
+    int done = 0, refused = 0;
+    for (unsigned p = 0; p < 2; p++) {
+        int rc = apply_plane(p, gain, identity);
+        if (rc == 0) done++;
+        else if (rc == -2) {
+            refused++;
+            if (identity) g_owned[p] = 0; /* the system replaced the matrix: nothing of ours left */
+        }
+    }
+    if (identity && (g_owned[0] || g_owned[1])) {
+        /* Turning off, but a plane that still holds our tint is inactive right
+         * now. Not finished until it is restored: keep retrying. */
+        g_status = done ? VF_STATUS_OFF : VF_STATUS_DEFERRED;
+        return STEP_LATER;
+    }
+    if (done) g_status = identity ? VF_STATUS_OFF : VF_STATUS_ON;
+    else g_status = refused ? VF_STATUS_UNSUPPORTED : VF_STATUS_DEFERRED;
+    if (done || refused) {
+        g_done_seq = seq;
+        return STEP_AGAIN;
+    }
+    return STEP_LATER;
+}
+
 static int worker(SceSize args, void *argp) {
     (void)args;
     (void)argp;
     while (!g_stop) {
-        if (g_bl_done != g_bl_seq) {
-            unsigned bseq = g_bl_seq;
-            int want = g_bl_req;
-            if (want < VF_GAIN_ONE && !handheld_active()) {
-                ksceKernelDelayThread(500000); /* HDMI / asleep: later */
-            } else {
-                apply_backlight(want);
-                g_bl_done = bseq;
-            }
-            continue;
-        }
-        if (g_done_seq == g_req_seq) {
-            ksceKernelWaitSema(g_sema, 1, NULL);
-            continue;
-        }
-        unsigned seq = g_req_seq;
-        int gain[3] = {g_req[0], g_req[1], g_req[2]};
-        int identity = gain[0] == VF_GAIN_ONE && gain[1] == VF_GAIN_ONE && gain[2] == VF_GAIN_ONE;
-
-        if (identity && !g_owned[0] && !g_owned[1]) {
-            g_status = VF_STATUS_OFF;
-            g_done_seq = seq;
-            continue;
-        }
-        if (!handheld_active()) { /* asleep or on HDMI: try again later */
-            g_status = VF_STATUS_DEFERRED;
-            ksceKernelDelayThread(500000);
-            continue;
-        }
-        if (map_registers() < 0) {
-            g_status = VF_STATUS_IO_ERROR;
-            g_done_seq = seq;
-            continue;
-        }
-        if (wait_vblank() < 0) {
-            g_status = VF_STATUS_DEFERRED;
-            ksceKernelDelayThread(500000);
-            continue;
-        }
-        int done = 0, refused = 0;
-        for (unsigned p = 0; p < 2; p++) {
-            int rc = apply_plane(p, gain, identity);
-            if (rc == 0) done++;
-            else if (rc == -2) refused++;
-        }
-        if (done) g_status = identity ? VF_STATUS_OFF : VF_STATUS_ON;
-        else g_status = refused ? VF_STATUS_UNSUPPORTED : VF_STATUS_DEFERRED;
-        if (done || refused) g_done_seq = seq;
-        else ksceKernelDelayThread(500000);
+        int b = backlight_step();
+        if (b == STEP_AGAIN) continue;
+        int g = gains_step();
+        if (g == STEP_AGAIN) continue;
+        if (b == STEP_LATER || g == STEP_LATER) ksceKernelDelayThread(500000);
+        else ksceKernelWaitSema(g_sema, 1, NULL);
     }
     return 0;
 }
@@ -332,6 +364,7 @@ int vitafluxSetGains(int r, int g, int b) {
         g_req[0] = r;
         g_req[1] = g;
         g_req[2] = b;
+        DMB();       /* gains visible before the new sequence number */
         g_req_seq++; /* also forces a re-check, e.g. after resume */
         ksceKernelSignalSema(g_sema, 1);
         ret = 0;
@@ -346,6 +379,7 @@ int vitafluxSetBacklight(int permille) {
     if (permille >= VF_BL_MIN_PERMILLE && permille <= VF_GAIN_ONE && g_sema >= 0) {
         if (permille != g_bl_req || g_bl_status == VF_BL_IDLE) {
             g_bl_req = permille;
+            DMB();
             g_bl_seq++;
             ksceKernelSignalSema(g_sema, 1);
         }
@@ -385,6 +419,27 @@ int module_start(SceSize argc, const void *args) {
     return SCE_KERNEL_START_SUCCESS;
 }
 
+/* Unload: put back what is still ours, only if the screen shows it right now. */
+static void restore_on_stop(void) {
+    if (!g_regs || (!g_owned[0] && !g_owned[1])) return;
+    if (!handheld_active() || wait_vblank() < 0) return;
+    volatile uint32_t *r = g_regs;
+    if (!(r[IFTU_GLOBAL_ENABLE] & 1u)) return;
+    for (unsigned p = 0; p < 2; p++) {
+        if (!g_owned[p] || r[PLANE_CSC_ACTIVE(p)] != 1u) continue;
+        volatile uint32_t *m = r + PLANE_MATRIX(p);
+        int ours = 1;
+        for (int ch = 0; ch < 3; ch++)
+            if (m[ch * 4] != g_last[p][ch]) ours = 0; /* the system changed it since */
+        if (!ours) continue;
+        for (int ch = 0; ch < 3; ch++) m[ch * 4] = g_base[p][ch];
+        g_owned[p] = 0;
+    }
+#ifndef VF_HOST_TEST
+    __asm__ volatile("dsb sy" ::: "memory");
+#endif
+}
+
 int module_stop(SceSize argc, const void *args) {
     (void)argc;
     (void)args;
@@ -392,19 +447,20 @@ int module_stop(SceSize argc, const void *args) {
     if (g_sema >= 0) ksceKernelSignalSema(g_sema, 1);
     if (g_thread >= 0) {
         SceUInt timeout = 2000000;
-        ksceKernelWaitThreadEnd(g_thread, NULL, &timeout);
+        if (ksceKernelWaitThreadEnd(g_thread, NULL, &timeout) < 0)
+            return SCE_KERNEL_STOP_FAIL; /* worker still running: freeing its resources would crash */
         ksceKernelDeleteThread(g_thread);
+        g_thread = -1;
     }
     if (g_bl_inject >= 0) { /* Sony's backlight table back */
         taiInjectReleaseForKernel(g_bl_inject);
+        g_bl_inject = -1;
         if (lcd_get) lcd_refresh();
     }
-    /* Best effort: put the native matrix back. */
-    if (g_regs)
-        for (unsigned p = 0; p < 2; p++)
-            if (g_owned[p])
-                for (int ch = 0; ch < 3; ch++) g_regs[PLANE_MATRIX(p) + ch * 4] = g_base[p][ch];
+    restore_on_stop();
     if (g_block >= 0) ksceKernelFreeMemBlock(g_block);
     if (g_sema >= 0) ksceKernelDeleteSema(g_sema);
+    g_block = g_sema = -1;
+    g_regs = 0;
     return SCE_KERNEL_STOP_SUCCESS;
 }

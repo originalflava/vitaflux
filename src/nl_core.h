@@ -59,6 +59,9 @@ void nl_config_migrate(nl_config *c);
 /* Parses key=value lines; unknown keys and bad values are ignored. */
 void nl_config_parse(nl_config *c, const char *text);
 /* Returns bytes written (excluding NUL) or -1 if buf is too small. */
+/* 1 if text looks like a whole file written by nl_config_format (its last key
+ * and a final newline are there), 0 if it may be cut short. */
+int nl_config_text_complete(const char *text);
 int nl_config_format(const nl_config *c, char *buf, size_t size);
 /* Get/set one key by name (Settings registry bridge). 0 ok, -1 unknown. */
 int nl_config_get(const nl_config *c, const char *key, int *value);

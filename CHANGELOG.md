@@ -26,6 +26,16 @@
   to try again). Prompted by a report of Settings crashing (C2-12828-1) on a
   PS Vita 1000 with firmware 3.60.
 - Builds correctly after cloning on Windows (line endings fixed).
+- Settings file saves are atomic: written to a temp file, then renamed into
+  place. A save caught halfway (by the other plugin, or by a power cut) can
+  no longer turn Night Light off for a moment or reset your schedule.
+- Turning Night Light off now also clears a screen layer that was tinted but
+  inactive at that moment, once it becomes active again.
+- Kernel: requests are handed to the worker with proper memory barriers;
+  a failed Night backlight update no longer leaves the screen too dim;
+  safer unload.
+- Logs are capped: over 64 KB (Quick Menu) or 32 KB (Settings) at start, the
+  log moves to `.old` and a fresh one begins.
 
 ## 0.0.1
 
