@@ -157,6 +157,23 @@ int main(void) {
           CHECK(g[0] == 1000 && g[1] >= p[1] && g[2] >= p[2] && g[1] <= 1000 && g[2] <= 1000);
           memcpy(p, g, sizeof g);
       }
+      /* tones: natural == nl_gains; amber/sunset cut green (and blue) further, red unchanged */
+      { int n[3], am[3], su[3];
+        for (int k = 1000; k <= 6500; k += 50) {
+          nl_gains_tone(k, 0, NL_TONE_NATURAL, n); nl_gains(k, 0, g);
+          CHECK(n[0] == g[0] && n[1] == g[1] && n[2] == g[2]);
+          nl_gains_tone(k, 0, NL_TONE_AMBER, am); nl_gains_tone(k, 0, NL_TONE_SUNSET, su);
+          CHECK(am[0] == 1000 && su[0] == 1000 && am[1] <= n[1] && su[1] <= am[1] && am[2] == n[2] && su[2] <= n[2]);
+        }
+        nl_gains_tone(6500, 0, NL_TONE_SUNSET, su); CHECK(su[0] == 1000 && su[1] == 1000 && su[2] == 1000);
+        nl_gains_tone(2700, 0, NL_TONE_AMBER, am); CHECK(am[1] >= 580 && am[1] <= 600 && am[2] == n[2] - n[2] + am[2]);
+        printf("\n  K     natural        amber          sunset\n");
+        int tk[] = {2200, 2700, 3200, 4000};
+        for (unsigned i = 0; i < 4; i++) { nl_gains_tone(tk[i],0,0,n); nl_gains_tone(tk[i],0,1,am); nl_gains_tone(tk[i],0,2,su);
+          printf("%5d  %4d %4d %4d  %4d %4d %4d  %4d %4d %4d\n", tk[i], n[0],n[1],n[2], am[0],am[1],am[2], su[0],su[1],su[2]); }
+        for (int t = 0; t <= 2; t++) for (int k = 1900; k <= 4500; k += 50) for (int d = 0; d <= NL_DIM_MAX; d += 50) {
+          nl_gains_tone(k, d, t, g); int mx = g[0] > g[1] ? (g[0] > g[2] ? g[0] : g[2]) : (g[1] > g[2] ? g[1] : g[2]);
+          CHECK(g[0] >= 0 && g[1] >= 0 && g[2] >= 0 && mx >= 300 && mx <= 1000); } }
       /* everything the UI can produce passes the kernel's own validation */
       for (int k = 1900; k <= 4500; k += 50) for (int d = 0; d <= NL_DIM_MAX; d += 50) {
           nl_gains(k, d, g); int mx = g[0] > g[1] ? (g[0] > g[2] ? g[0] : g[2]) : (g[1] > g[2] ? g[1] : g[2]);

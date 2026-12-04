@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.2
+
+- New **Tone** setting (Settings > Sound & Display > vitaflux):
+  **Amber** (new default, phone-style, cuts more green so it looks less yellow),
+  **Sunset** (deep orange), **Natural** (the 0.0.1 f.lux/blackbody look).
+- Release now also attaches the three plugin files individually.
+
 ## 0.0.1
 
 First public release (early test version).

@@ -17,7 +17,7 @@ control from the Quick Menu, with 24/7 or scheduled modes in System Settings.
 - Tested on PS Vita 2000 only. PS Vita 1000 (OLED) is untested
 - Smooth fades, colours from a real blackbody curve (the redshift/f.lux method)
 
-> **Status: early test version (0.0.1).** Tested on a **PS Vita 2000 (LCD)** only.
+> **Status: early test version.** Tested on a **PS Vita 2000 (LCD)** only.
 > **Untested on the PS Vita 1000 (OLED)** and on PS TV, so use it there at
 > your own risk. Reports from 1000 owners are welcome: open an issue with your
 > `ux0:data/vitaflux.log`.
@@ -66,6 +66,7 @@ If the Vita won't boot, hold **L** while powering on to skip all plugins.
 | Night Light | on / off (same switch as the Quick Menu) |
 | Mode | Always on (24/7) · Custom schedule |
 | Colour temperature | 4000 K … 1900 K, default 2700 K |
+| Tone | Amber (default, phone-style) · Sunset (deep orange) · Natural (f.lux) |
 | Dim as it gets warmer | Off (default) · 5 · 10 · 15 · 25 · 40 % |
 | Turn on at / Turn off at | 15-minute steps |
 | Transition | Instant … 1.5 hours |

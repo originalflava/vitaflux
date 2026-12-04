@@ -186,9 +186,12 @@ static void log_status(void) {
     }
 }
 
-static int send(nl_state s) {
+static int g_sent_tone = -1;
+
+static int send(nl_state s, int tone) {
     int g[3];
-    nl_gains(s.kelvin, s.dim, g);
+    nl_gains_tone(s.kelvin, s.dim, tone, g);
+    g_sent_tone = tone;
     int r = vitafluxSetGains(g[0], g[1], g[2]);
     if (r >= 0) g_now_k = s.kelvin;
     return r;
@@ -238,6 +241,7 @@ static int worker(SceSize args, void *argp) {
         int sod = sec_of_day();
         int level = suppress ? 0 : nl_level(&c, sod);
         nl_state target = nl_effective(&c, NL_NEUTRAL_K, level);
+        if (cur.kelvin >= 0 && c.tone != g_sent_tone) cur.kelvin = -1; /* tone changed: re-send now */
 
         if (!same(target, cur)) {
             int tint = target.kelvin != NL_NEUTRAL_K || target.dim != 0;
@@ -250,7 +254,7 @@ static int worker(SceSize args, void *argp) {
                 int64_t el = now_us() - t0;
                 nl_state s = {nl_fade(from.kelvin, target.kelvin, el, dur), nl_fade(from.dim, target.dim, el, dur)};
                 if (!same(s, cur)) {
-                    int r = send(s);
+                    int r = send(s, c.tone);
                     if (r < 0) {
                         if (failures++ < 5) nl_log("vitafluxSetGains(%d K, dim %d) failed 0x%08X\n", s.kelvin, s.dim, r);
                         break;
@@ -286,7 +290,7 @@ static int worker(SceSize args, void *argp) {
             /* The system can rewrite the colour matrix (sleep/resume): re-send. */
             int64_t period = (int64_t)c.reapply_ms * 1000, since = now_us() - last_send;
             if (since >= period) {
-                send(cur);
+                send(cur, c.tone);
                 last_send = now_us();
                 since = 0;
                 log_status();
@@ -298,7 +302,7 @@ static int worker(SceSize args, void *argp) {
 
     if (cur.kelvin >= 0 && (cur.kelvin != NL_NEUTRAL_K || cur.dim != 0)) {
         nl_state base = {NL_NEUTRAL_K, 0};
-        send(base);
+        send(base, NL_TONE_NATURAL);
     }
     return 0;
 }

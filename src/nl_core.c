@@ -17,6 +17,7 @@ void nl_config_default(nl_config *c) {
     c->least_kelvin = 4000; /* slider left end: subtle */
     c->most_kelvin = 1900;  /* slider right end: candle-orange, no blue */
     c->dim = 0;
+    c->tone = NL_TONE_AMBER;
     c->on_min = 21 * 60;
     c->off_min = 7 * 60;
     c->transition_min = 30;
@@ -47,6 +48,7 @@ void nl_config_sanitize(nl_config *c) {
     c->most_kelvin = clampi(c->most_kelvin, NL_MIN_K, c->least_kelvin - 100);
     c->kelvin = clampi(c->kelvin, c->most_kelvin, c->least_kelvin);
     c->dim = clampi(c->dim, 0, NL_DIM_MAX);
+    c->tone = clampi(c->tone, NL_TONE_NATURAL, NL_TONE_SUNSET);
     c->on_min = clampi(c->on_min, 0, 1439);
     c->off_min = clampi(c->off_min, 0, 1439);
     c->transition_min = clampi(c->transition_min, 0, 180);
@@ -69,6 +71,7 @@ static const struct {
     {"least_kelvin", offsetof(nl_config, least_kelvin)},
     {"most_kelvin", offsetof(nl_config, most_kelvin)},
     {"dim", offsetof(nl_config, dim)},
+    {"tone", offsetof(nl_config, tone)},
     {"on_min", offsetof(nl_config, on_min)},
     {"off_min", offsetof(nl_config, off_min)},
     {"transition_min", offsetof(nl_config, transition_min)},
@@ -284,17 +287,37 @@ nl_state nl_effective(const nl_config *c, int baseline_k, int level) {
     return s;
 }
 
-void nl_gains(int kelvin, int dim, int out[3]) {
+/* Integer square root (permille inputs, so values stay small). */
+static int isqrt(int v) {
+    int r = 0;
+    while ((r + 1) * (r + 1) <= v) r++;
+    return r;
+}
+
+/* x^1.5 and x^2 on permille values (1000 = 1.0). */
+static int pow15(int x) { return x * isqrt(x * 1000) / 1000; }
+static int pow2(int x) { return x * x / 1000; }
+
+void nl_gains_tone(int kelvin, int dim, int tone, int out[3]) {
     kelvin = clampi(kelvin, NL_MIN_K, NL_NEUTRAL_K);
     dim = clampi(dim, 0, NL_DIM_MAX);
     int i = (kelvin - NL_MIN_K) / 100, frac = (kelvin - NL_MIN_K) % 100;
+    int w[3];
     for (int ch = 0; ch < 3; ch++) {
         int a = nl_blackbody[i][ch];
         int b = i < 55 ? nl_blackbody[i + 1][ch] : a;
-        int w = a + (b - a) * frac / 100;
-        out[ch] = w * (NL_GAIN_ONE - dim) / NL_GAIN_ONE;
+        w[ch] = a + (b - a) * frac / 100;
     }
+    if (tone == NL_TONE_AMBER) {
+        w[1] = pow15(w[1]);
+    } else if (tone == NL_TONE_SUNSET) {
+        w[1] = pow2(w[1]);
+        w[2] = pow15(w[2]);
+    }
+    for (int ch = 0; ch < 3; ch++) out[ch] = w[ch] * (NL_GAIN_ONE - dim) / NL_GAIN_ONE;
 }
+
+void nl_gains(int kelvin, int dim, int out[3]) { nl_gains_tone(kelvin, dim, NL_TONE_NATURAL, out); }
 
 int nl_fade(int from, int to, int64_t elapsed_us, int64_t duration_us) {
     if (duration_us <= 0 || elapsed_us >= duration_us) return to;

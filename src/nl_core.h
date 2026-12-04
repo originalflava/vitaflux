@@ -21,6 +21,9 @@ extern "C" {
 #define NL_DAY_SEC 86400
 
 enum { NL_MODE_ALWAYS = 0, NL_MODE_SCHEDULE = 1 };
+/* Tone: how green/blue fall off with warmth. Natural = blackbody (f.lux look,
+ * reads yellowish); Amber = green^1.5 (phone-style); Sunset = green^2, blue^1.5. */
+enum { NL_TONE_NATURAL = 0, NL_TONE_AMBER = 1, NL_TONE_SUNSET = 2 };
 
 /* Bump when defaults change in a way saved configs should pick up. */
 #define NL_CFG_REV 2
@@ -33,6 +36,7 @@ typedef struct {
     int least_kelvin;   /* slider left end (least warm) */
     int most_kelvin;    /* slider right end (warmest) */
     int dim;            /* permille dimming at most_kelvin, scales with warmth */
+    int tone;           /* NL_TONE_* */
     int on_min;         /* schedule: minute of day the night starts */
     int off_min;        /* schedule: minute of day the night ends */
     int transition_min; /* schedule: ramp length at each end */
@@ -79,7 +83,8 @@ nl_state nl_effective(const nl_config *c, int baseline_k, int level);
 /* Per-channel colour-matrix gains in permille (1000 = unchanged) for a
  * temperature and dim level: blackbody white point x (1000 - dim). */
 #define NL_GAIN_ONE 1000
-void nl_gains(int kelvin, int dim, int out[3]);
+void nl_gains(int kelvin, int dim, int out[3]); /* NL_TONE_NATURAL */
+void nl_gains_tone(int kelvin, int dim, int tone, int out[3]);
 
 /* Linear fade from -> to. elapsed >= duration returns to. */
 int nl_fade(int from, int to, int64_t elapsed_us, int64_t duration_us);
