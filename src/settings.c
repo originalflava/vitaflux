@@ -207,7 +207,10 @@ static char *xml_buffer(size_t need) {
     return g_xml;
 }
 
+static int g_xml_calls;
+
 static int xml_load_hook(int ctx, void *buf, int size, int unk) {
+    if (g_xml_calls++ < 3) slog("xml_enter", size, (int)(unsigned)(SceSize)buf); /* before anything else: shows we got here */
     if (buf && size > 0 && (char *)buf != g_xml) {
         size_t n = 0;
         if (g_ready && is_sound_page((const char *)buf, size)) {
@@ -284,6 +287,7 @@ static void log_path(const char *what, const char *path, int r) {
 }
 
 static SceUID load_start_hook(char *path, SceSize args, void *argp, int flags, void *opt, int *status) {
+    log_path("load_enter", path, 0); /* logged before the call, so a crash inside it still shows */
     SceUID r = TAI_CONTINUE(SceUID, g_ref[H_LOAD], path, args, argp, flags, opt, status);
     log_path("load", path, r);
     if (r >= 0) try_xml_hook("xml_hook_after_load");
@@ -346,6 +350,7 @@ int module_start(SceSize argc, const void *args) {
     slog("start_load_hook", 0, g_hook[H_LOAD]);
     slog("start_unload_hook", 0, g_hook[H_UNLOAD]);
     try_xml_hook("xml_hook_at_start"); /* usually not resolved yet: retried later */
+    slog("start_done", 0, 0);
     /* Keep running even if some hooks failed, so the log shows what works. */
     /* The core may already be loaded if we were started late. */
     tai_module_info_t info;

@@ -5,6 +5,8 @@
 - Settings plugin: if it's listed under the wrong section of `config.txt`
   (for example `*ALL`), it now unloads itself in every app except Settings
   instead of running there.
+- Settings log: more detail around page loads, to pin down the PS Vita 1000
+  Settings crash.
 
 ## 0.0.2
 
