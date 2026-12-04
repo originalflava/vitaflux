@@ -398,3 +398,30 @@ void nl_label_detail(const nl_config *c, int now_kelvin, char *buf, size_t size)
     }
     *b.p = 0;
 }
+
+/* ---- tone slider ---- */
+
+int nl_raw_to_tone(float raw, float full_scale) {
+    if (!(full_scale > 0.0f) || !(raw > 0.0f)) return NL_TONE_NATURAL; /* also NaN */
+    float t = raw / full_scale * (float)NL_TONE_RED + 0.5f;
+    if (t >= (float)NL_TONE_RED) return NL_TONE_RED;
+    return (int)t;
+}
+
+float nl_tone_to_raw(int tone, float full_scale) {
+    tone = clampi(tone, NL_TONE_NATURAL, NL_TONE_RED);
+    return (float)tone * full_scale / (float)NL_TONE_RED;
+}
+
+const char *nl_tone_name(int tone) {
+    static const char *const names[] = {"Natural", "Amber", "Sunset", "Ember", "Red"};
+    return names[clampi(tone, NL_TONE_NATURAL, NL_TONE_RED)];
+}
+
+void nl_label_tone(const nl_config *c, char *buf, size_t size) {
+    if (!size) return;
+    sbuf b = {buf, size, 0};
+    put_s(&b, "Tone  ");
+    put_s(&b, nl_tone_name(c->tone));
+    *b.p = 0;
+}

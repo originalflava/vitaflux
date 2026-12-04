@@ -41,6 +41,8 @@
 #define CHECK_ID "vitaflux_check"
 #define SLIDER_ID "vitaflux_slider"
 #define DETAIL_ID "vitaflux_detail"
+#define TONE_SLIDER_ID "vitaflux_tone"
+#define TONE_LABEL_ID "vitaflux_tone_label"
 
 /* Native QuickMenuReborn V2.5 separator style. */
 #define SEPARATOR_STYLE 0x26C7781E
@@ -48,6 +50,7 @@
 #define LOADED_TITLE 1u
 #define LOADED_SLIDER 2u
 #define LOADED_DETAIL 4u
+#define LOADED_TONE 8u
 
 #define FADE_TICK_US 16000
 #define POLL_US 2000000
@@ -65,7 +68,7 @@ static volatile unsigned g_loaded;   /* which widgets are on screen */
 static float g_slider_scale = 100.0f; /* PAF progressbar default max */
 static int g_scale_probed;
 static int g_log_lines;
-static const char *const g_widgets[] = {SEP_ID, ROW_ID, TITLE_ID, CHECK_ID, SLIDER_ID, DETAIL_ID};
+static const char *const g_widgets[] = {SEP_ID, ROW_ID, TITLE_ID, CHECK_ID, SLIDER_ID, DETAIL_ID, TONE_SLIDER_ID, TONE_LABEL_ID};
 static int g_created;
 
 /* -nostdlib: the compiler may still emit these for struct copies. */
@@ -362,6 +365,10 @@ static void refresh_labels(void) {
         nl_label_detail(&c, g_now_k, buf, sizeof buf);
         QuickMenuRebornSetWidgetLabel(DETAIL_ID, buf);
     }
+    if (g_loaded & LOADED_TONE) {
+        nl_label_tone(&c, buf, sizeof buf);
+        QuickMenuRebornSetWidgetLabel(TONE_LABEL_ID, buf);
+    }
 }
 
 static float steps_to_raw(int steps) {
@@ -392,6 +399,31 @@ static BUTTON_HANDLER(on_slider) {
     cfg_change("kelvin", k);
     refresh_labels();
     kick();
+}
+
+static BUTTON_HANDLER(on_tone) {
+    (void)hash;
+    (void)userDat;
+    float raw = QuickMenuRebornGetSlidebarValue(id);
+    int t = nl_raw_to_tone(raw, g_slider_scale);
+    nl_log("tone event 0x%X raw=%d/1000 of scale %d -> tone %d\n", (unsigned)eventId,
+           (int)(raw * 1000.0f), (int)g_slider_scale, t);
+    cfg_change("tone", t);
+    QuickMenuRebornSetSlidebarValue(TONE_SLIDER_ID, nl_tone_to_raw(t, g_slider_scale)); /* snap */
+    refresh_labels();
+    kick();
+}
+
+static ONLOAD_HANDLER(on_tone_load) {
+    (void)id;
+    /* Same bar type as the warmth slider, so its probed scale applies. */
+    QuickMenuRebornSetSlidebarValue(TONE_SLIDER_ID, nl_tone_to_raw(cfg_snapshot().tone, g_slider_scale));
+}
+
+static ONLOAD_HANDLER(on_tone_label_load) {
+    (void)id;
+    g_loaded |= LOADED_TONE;
+    refresh_labels();
 }
 
 static ONLOAD_HANDLER(on_title_load) {
@@ -487,15 +519,21 @@ int module_start(SceSize args, const void *argp) {
     if (add(CHECK_ID, ROW_ID, check_box, 48, 48, 350) < 0) goto fail;
     if (add(SLIDER_ID, NULL, slidebar, 760, 70, 0) < 0) goto fail;
     if (add(DETAIL_ID, NULL, text, SCE_PLANE_WIDTH, 50, 0) < 0) goto fail;
+    if (add(TONE_SLIDER_ID, NULL, slidebar, 760, 70, 0) < 0) goto fail;
+    if (add(TONE_LABEL_ID, NULL, text, SCE_PLANE_WIDTH, 50, 0) < 0) goto fail;
 
     QuickMenuRebornSetWidgetLabel(TITLE_ID, "vitaflux");
     QuickMenuRebornSetWidgetLabel(DETAIL_ID, "Intensity");
+    QuickMenuRebornSetWidgetLabel(TONE_LABEL_ID, "Tone");
     QuickMenuRebornAssignOnLoadHandler(on_title_load, TITLE_ID);
     QuickMenuRebornAssignOnLoadHandler(on_detail_load, DETAIL_ID);
     QuickMenuRebornAssignOnLoadHandler(on_slider_load, SLIDER_ID);
+    QuickMenuRebornAssignOnLoadHandler(on_tone_load, TONE_SLIDER_ID);
+    QuickMenuRebornAssignOnLoadHandler(on_tone_label_load, TONE_LABEL_ID);
     QuickMenuRebornAssignDefaultCheckBoxRecall(CHECK_ID);
     QuickMenuRebornRegisterEventHanlder(CHECK_ID, QMR_BUTTON_RELEASE_ID, on_check, NULL);
     QuickMenuRebornRegisterEventHanlder(SLIDER_ID, QMR_SLIDEBAR_RELEASE_ID, on_slider, NULL);
+    QuickMenuRebornRegisterEventHanlder(TONE_SLIDER_ID, QMR_SLIDEBAR_RELEASE_ID, on_tone, NULL);
 
     /* The worker sleeps through boot_delay_ms before any kernel call. */
     g_thread = sceKernelCreateThread("VitaFlux", worker, 0x10000100, 0x4000, 0, 0, NULL);

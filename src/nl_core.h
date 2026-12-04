@@ -100,6 +100,11 @@ int nl_fade(int from, int to, int64_t elapsed_us, int64_t duration_us);
 /* UI text. */
 void nl_label_title(const nl_config *c, char *buf, size_t size);
 void nl_label_detail(const nl_config *c, int now_kelvin, char *buf, size_t size);
+/* Tone slider: raw bar value -> NL_TONE_* (nearest stop), and back. */
+int nl_raw_to_tone(float raw, float full_scale);
+float nl_tone_to_raw(int tone, float full_scale);
+const char *nl_tone_name(int tone);
+void nl_label_tone(const nl_config *c, char *buf, size_t size); /* "Tone  Amber" */
 void nl_format_hhmm(int minute_of_day, char out[6]);
 
 #ifdef __cplusplus

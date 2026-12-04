@@ -185,6 +185,13 @@ int main(void) {
         nl_gains_tone(2700, 0, NL_TONE_RED, g); CHECK(g[1] < 250 && g[2] < 60);
         { nl_config c; nl_config_default(&c); c.tone = 4; nl_config_sanitize(&c); CHECK(c.tone == 4);
           c.tone = 9; nl_config_sanitize(&c); CHECK(c.tone == NL_TONE_RED); }
+        for (int t = 0; t <= NL_TONE_RED; t++) {         /* tone slider round trip, both scales */
+          CHECK(nl_raw_to_tone(nl_tone_to_raw(t, 100.0f), 100.0f) == t);
+          CHECK(nl_raw_to_tone(nl_tone_to_raw(t, 1.0f), 1.0f) == t); }
+        CHECK(nl_raw_to_tone(-5.0f, 100.0f) == 0 && nl_raw_to_tone(500.0f, 100.0f) == NL_TONE_RED);
+        CHECK(nl_raw_to_tone(12.4f, 100.0f) == 0 && nl_raw_to_tone(12.6f, 100.0f) == 1 && nl_raw_to_tone(0.0f/0.0f, 100.0f) == 0);
+        { nl_config c; nl_config_default(&c); char lb[32]; nl_label_tone(&c, lb, sizeof lb); CHECK(strcmp(lb, "Tone  Amber") == 0);
+          c.tone = 4; nl_label_tone(&c, lb, sizeof lb); CHECK(strcmp(lb, "Tone  Red") == 0); }
         printf("\n  K     natural        amber          sunset\n");
         int tk[] = {2200, 2700, 3200, 4000};
         for (unsigned i = 0; i < 4; i++) { nl_gains_tone(tk[i],0,0,n); nl_gains_tone(tk[i],0,1,am); nl_gains_tone(tk[i],0,2,su);
