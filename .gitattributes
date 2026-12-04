@@ -1,0 +1,5 @@
+# Keep Linux line endings for everything built inside the VitaSDK container,
+# even when cloned with Git for Windows (core.autocrlf=true).
+* text=auto eol=lf
+*.png binary
+*.a binary
