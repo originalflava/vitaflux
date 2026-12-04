@@ -1,0 +1,62 @@
+name: Bug report
+description: Something doesn't work, or your Vita crashed
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing vitaflux! The logs below let me see exactly what happened.
+        Files can be dragged straight into the boxes. `.psp2dmp` crash dumps need to be **zipped** first.
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options:
+        - PS Vita 2000 (slim, LCD)
+        - PS Vita 1000 (fat, OLED)
+        - PS TV
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+      description: Settings > System > System Information
+      placeholder: "3.65"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: vitaflux version
+      placeholder: "0.0.1"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what you saw (error codes like C2-12828-1 help a lot).
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: config.txt
+      description: Paste your *KERNEL and *NPXS10015 sections (ur0:tai/config.txt, or ux0:tai/config.txt if it exists).
+      render: ini
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and crash dumps
+      description: |
+        Attach from `ux0:data/` if they exist:
+        - `vitaflux.log`
+        - `vitaflux_settings.log`
+        - `vitaflux.cfg`
+        - any `.psp2dmp` crash dump from around the time it happened (zip it first)
+  - type: textarea
+    id: other
+    attributes:
+      label: Other plugins
+      description: Anything else that changes the screen or Settings (VitaBright, VitaDisplayCalibration, yamt, ...)
