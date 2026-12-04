@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Settings plugin: if it's listed under the wrong section of `config.txt`
+  (for example `*ALL`), it now unloads itself in every app except Settings
+  instead of running there.
+
 ## 0.0.2
 
 - **Tone** setting, five steps from mild to strong: **Natural** (the 0.0.1

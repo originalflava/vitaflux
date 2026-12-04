@@ -312,6 +312,13 @@ static int guard_thread(SceSize args, void *argp) {
 int module_start(SceSize argc, const void *args) {
     (void)argc;
     (void)args;
+    /* Listed under the wrong section (e.g. *ALL) this module gets loaded into
+     * every app. Only the Settings app has anything for it to do: anywhere
+     * else, unload at once without touching a file. */
+    tai_module_info_t self;
+    sceClibMemset(&self, 0, sizeof self);
+    self.size = sizeof self;
+    if (taiGetModuleInfo("SceSettings", &self) < 0) return SCE_KERNEL_START_NO_RESIDENT;
     nl_cfg_set_tmp(NL_CFG_TMP_SETTINGS);
     nl_log_rotate(LOG_PATH, LOG_PATH ".old", 32 * 1024);
     SceUID gfd = sceIoOpen(GUARD_PATH, SCE_O_RDONLY, 0);
