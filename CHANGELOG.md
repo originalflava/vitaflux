@@ -2,8 +2,10 @@
 
 ## 0.0.2
 
-- **Tone** setting: **Amber** (new default, phone-style, cuts more green so it
-  looks less yellow), **Sunset** (deep orange), **Natural** (the 0.0.1 look).
+- **Tone** setting, five steps from mild to strong: **Natural** (the 0.0.1
+  look), **Amber** (new default, phone-style, less yellow), **Sunset** (deep
+  orange), **Ember** (red-orange), **Red** (darkroom). Colour temperature still
+  sets how warm; tone sets which colour you land on.
 - **Night backlight**: Normal, -20%, -35%, -50%, -65%. Lowers the PS Vita
   2000's LCD backlight below Sony's minimum while Night Light is on, for
   softer whites in the dark. It finds Sony's backlight table by its contents

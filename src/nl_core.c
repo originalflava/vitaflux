@@ -50,7 +50,7 @@ void nl_config_sanitize(nl_config *c) {
     c->most_kelvin = clampi(c->most_kelvin, NL_MIN_K, c->least_kelvin - 100);
     c->kelvin = clampi(c->kelvin, c->most_kelvin, c->least_kelvin);
     c->dim = clampi(c->dim, 0, NL_DIM_MAX);
-    c->tone = clampi(c->tone, NL_TONE_NATURAL, NL_TONE_SUNSET);
+    c->tone = clampi(c->tone, NL_TONE_NATURAL, NL_TONE_RED);
     c->backlight = clampi(c->backlight, 350, 1000);
     c->test_r = c->test_r < 0 ? -1 : clampi(c->test_r, 0, 1000);
     c->test_g = c->test_g < 0 ? -1 : clampi(c->test_g, 0, 1000);
@@ -307,6 +307,9 @@ static int isqrt(int v) {
 /* x^1.5 and x^2 on permille values (1000 = 1.0). */
 static int pow15(int x) { return x * isqrt(x * 1000) / 1000; }
 static int pow2(int x) { return x * x / 1000; }
+static int pow3(int x) { return pow2(x) * x / 1000; }
+static int pow4(int x) { return pow2(pow2(x)); }
+static int pow5(int x) { return pow4(x) * x / 1000; }
 
 void nl_gains_tone(int kelvin, int dim, int tone, int out[3]) {
     kelvin = clampi(kelvin, NL_MIN_K, NL_NEUTRAL_K);
@@ -323,6 +326,12 @@ void nl_gains_tone(int kelvin, int dim, int tone, int out[3]) {
     } else if (tone == NL_TONE_SUNSET) {
         w[1] = pow2(w[1]);
         w[2] = pow15(w[2]);
+    } else if (tone == NL_TONE_EMBER) {
+        w[1] = pow3(w[1]);
+        w[2] = pow2(w[2]);
+    } else if (tone == NL_TONE_RED) {
+        w[1] = pow5(w[1]);
+        w[2] = pow4(w[2]);
     }
     for (int ch = 0; ch < 3; ch++) out[ch] = w[ch] * (NL_GAIN_ONE - dim) / NL_GAIN_ONE;
 }

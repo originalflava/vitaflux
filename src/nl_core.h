@@ -23,7 +23,9 @@ extern "C" {
 enum { NL_MODE_ALWAYS = 0, NL_MODE_SCHEDULE = 1 };
 /* Tone: how green/blue fall off with warmth. Natural = blackbody (f.lux look,
  * reads yellowish); Amber = green^1.5 (phone-style); Sunset = green^2, blue^1.5. */
-enum { NL_TONE_NATURAL = 0, NL_TONE_AMBER = 1, NL_TONE_SUNSET = 2 };
+/* Tones, from mildest to strongest. Values are stored in the config, so
+ * existing ones never change; new tones are appended. */
+enum { NL_TONE_NATURAL = 0, NL_TONE_AMBER = 1, NL_TONE_SUNSET = 2, NL_TONE_EMBER = 3, NL_TONE_RED = 4 };
 
 /* Bump when defaults change in a way saved configs should pick up. */
 #define NL_CFG_REV 2

@@ -177,11 +177,19 @@ int main(void) {
         }
         nl_gains_tone(6500, 0, NL_TONE_SUNSET, su); CHECK(su[0] == 1000 && su[1] == 1000 && su[2] == 1000);
         nl_gains_tone(2700, 0, NL_TONE_AMBER, am); CHECK(am[1] >= 580 && am[1] <= 600 && am[2] == n[2] - n[2] + am[2]);
+        for (int k = 1000; k <= 6500; k += 50) {          /* each tone at least as strong as the one before */
+          int prev[3]; nl_gains_tone(k, 0, 0, prev);
+          for (int t = 1; t <= NL_TONE_RED; t++) { nl_gains_tone(k, 0, t, g);
+            CHECK(g[0] == 1000 && g[1] <= prev[1] && g[2] <= prev[2]); memcpy(prev, g, sizeof g); } }
+        for (int t = 0; t <= NL_TONE_RED; t++) { nl_gains_tone(6500, 0, t, g); CHECK(g[0] == 1000 && g[1] == 1000 && g[2] == 1000); }
+        nl_gains_tone(2700, 0, NL_TONE_RED, g); CHECK(g[1] < 250 && g[2] < 60);
+        { nl_config c; nl_config_default(&c); c.tone = 4; nl_config_sanitize(&c); CHECK(c.tone == 4);
+          c.tone = 9; nl_config_sanitize(&c); CHECK(c.tone == NL_TONE_RED); }
         printf("\n  K     natural        amber          sunset\n");
         int tk[] = {2200, 2700, 3200, 4000};
         for (unsigned i = 0; i < 4; i++) { nl_gains_tone(tk[i],0,0,n); nl_gains_tone(tk[i],0,1,am); nl_gains_tone(tk[i],0,2,su);
           printf("%5d  %4d %4d %4d  %4d %4d %4d  %4d %4d %4d\n", tk[i], n[0],n[1],n[2], am[0],am[1],am[2], su[0],su[1],su[2]); }
-        for (int t = 0; t <= 2; t++) for (int k = 1900; k <= 4500; k += 50) for (int d = 0; d <= NL_DIM_MAX; d += 50) {
+        for (int t = 0; t <= NL_TONE_RED; t++) for (int k = 1900; k <= 4500; k += 50) for (int d = 0; d <= NL_DIM_MAX; d += 50) {
           nl_gains_tone(k, d, t, g); int mx = g[0] > g[1] ? (g[0] > g[2] ? g[0] : g[2]) : (g[1] > g[2] ? g[1] : g[2]);
           CHECK(g[0] >= 0 && g[1] >= 0 && g[2] >= 0 && mx >= 300 && mx <= 1000); } }
       /* everything the UI can produce passes the kernel's own validation */
