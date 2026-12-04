@@ -22,6 +22,14 @@ control from the Quick Menu, with 24/7 or scheduled modes in System Settings.
 > your own risk. Reports from 1000 owners are welcome: open an issue with your
 > `ux0:data/vitaflux.log`.
 
+## Known issues
+
+- **PS Vita 1000, firmware 3.60:** one report of Settings crashing (C2-12828-1)
+  with 0.0.1. 0.0.2 uses much less of Settings' memory and adds a crash guard:
+  if Settings still crashes once, the next launch opens normally without the
+  vitaflux page. The Quick Menu switch and slider keep working. Logs welcome
+  via [Issues](https://github.com/originalflava/vitaflux/issues/new/choose).
+
 ## Install
 
 Requirements: HENkaku/Ensō with taiHEN, and

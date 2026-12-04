@@ -8,3 +8,4 @@ SceUID sceKernelCreateSema(const char *, SceUInt, int, int, void *); int sceKern
 int sceKernelSignalSema(SceUID, int); int sceKernelWaitSema(SceUID, int, SceUInt *);
 SceUID sceKernelCreateMutex(const char *, SceUInt, int, void *); int sceKernelDeleteMutex(SceUID);
 int sceKernelLockMutex(SceUID, int, SceUInt *); int sceKernelUnlockMutex(SceUID, int);
+int sceKernelExitDeleteThread(int status);

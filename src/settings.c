@@ -19,6 +19,8 @@
  */
 #include <psp2/kernel/clib.h>
 #include <psp2/kernel/modulemgr.h>
+#include <psp2/kernel/sysmem.h>
+#include <psp2/kernel/threadmgr.h>
 #include <psp2/io/fcntl.h>
 #include <stddef.h>
 #include <taihen.h>
@@ -30,6 +32,12 @@
 
 #define SETTINGS_CORE_PATH "vs0:app/NPXS10015/system_settings_core.suprx"
 #define LOG_PATH "ux0:data/vitaflux_settings.log"
+/* Crash guard: written when Settings starts, removed once Settings is up and
+ * running (first page layout loaded, or 10 s later). If it's still there next
+ * time, Settings crashed early with us loaded: stay out of the way. Delete
+ * this file to try again. */
+#define GUARD_PATH "ux0:data/vitaflux_settings.pending"
+#define GUARD_CLEAR_US 10000000
 
 /* Hook slots */
 enum { H_LOAD, H_UNLOAD, H_XML, H_GET, H_SET, H_INFO, H_COUNT };
@@ -38,7 +46,12 @@ static tai_hook_ref_t g_ref[H_COUNT];
 static SceUID g_core = -1;
 static int g_ready; /* registry hooks are in place */
 static int g_log_lines;
-static char g_xml[160 * 1024];
+/* Layout buffer: allocated only when the Sound & Display page is built, sized
+ * to fit (Settings has a tight memory budget; nothing is reserved up front). */
+static SceUID g_xml_block = -1;
+static char *g_xml;
+static size_t g_xml_cap;
+static volatile int g_guard_set;
 
 void *memset(void *d, int c, size_t n) { return sceClibMemset(d, c, n); }
 void *memcpy(void *d, const void *s, size_t n) { return sceClibMemcpy(d, s, n); }
@@ -158,20 +171,61 @@ static int reg_keys_info_hook(const char *category, reg_keys_info *info, int unk
 
 /* ---------- layout ---------- */
 
+static void guard_clear(void) {
+    if (g_guard_set) {
+        g_guard_set = 0;
+        sceIoRemove(GUARD_PATH);
+    }
+}
+
+/* True only for the Sound & Display page (cheap check before allocating). */
+static int is_sound_page(const char *buf, int size) {
+    char plugin[48];
+    attr_value(buf, size < 1024 ? size : 1024, "plugin", plugin, sizeof plugin);
+    return sceClibStrcmp(plugin, "sound_settings_plugin") == 0;
+}
+
+static char *xml_buffer(size_t need) {
+    if (g_xml && need <= g_xml_cap) return g_xml;
+    if (g_xml_block >= 0) { /* previous buffer too small: replace it */
+        sceKernelFreeMemBlock(g_xml_block);
+        g_xml_block = -1;
+        g_xml = 0;
+        g_xml_cap = 0;
+    }
+    size_t cap = (need + 0xFFFu) & ~(size_t)0xFFFu;
+    SceUID b = sceKernelAllocMemBlock("VitaFluxLayout", SCE_KERNEL_MEMBLOCK_TYPE_USER_RW, cap, NULL);
+    void *base = 0;
+    if (b < 0 || sceKernelGetMemBlockBase(b, &base) < 0 || !base) {
+        if (b >= 0) sceKernelFreeMemBlock(b);
+        slog("layout_alloc_failed", (int)cap, b);
+        return 0;
+    }
+    g_xml_block = b;
+    g_xml = (char *)base;
+    g_xml_cap = cap;
+    return g_xml;
+}
+
 static int xml_load_hook(int ctx, void *buf, int size, int unk) {
-    if (buf && size > 0 && buf != g_xml) {
+    if (buf && size > 0 && (char *)buf != g_xml) {
         size_t n = 0;
-        if (g_ready)
-            n = nl_layout_inject((const char *)buf, (size_t)size, nl_settings_fragment,
-                                 sizeof nl_settings_fragment - 1, NL_SETTINGS_LIST_ID, g_xml,
-                                 sizeof g_xml);
+        if (g_ready && is_sound_page((const char *)buf, size)) {
+            size_t need = (size_t)size + sizeof nl_settings_fragment + 1;
+            char *out = xml_buffer(need);
+            if (out)
+                n = nl_layout_inject((const char *)buf, (size_t)size, nl_settings_fragment,
+                                     sizeof nl_settings_fragment - 1, NL_SETTINGS_LIST_ID, out, g_xml_cap);
+        }
         log_layout((const char *)buf, size, n != 0);
         if (n) {
             buf = g_xml;
             size = (int)n;
         }
     }
-    return TAI_CONTINUE(int, g_ref[H_XML], ctx, buf, size, unk);
+    int r = TAI_CONTINUE(int, g_ref[H_XML], ctx, buf, size, unk);
+    guard_clear(); /* a page loaded fine: Settings is up */
+    return r;
 }
 
 /* ---------- attach to the settings core ---------- */
@@ -247,9 +301,33 @@ static int stop_unload_hook(SceUID modid, SceSize args, void *argp, int flags, v
 int module_start(SceSize argc, const void *args);
 int _start(SceSize argc, const void *args) __attribute__((weak, alias("module_start")));
 
+static int guard_thread(SceSize args, void *argp) {
+    (void)args;
+    (void)argp;
+    sceKernelDelayThread(GUARD_CLEAR_US);
+    guard_clear();
+    return sceKernelExitDeleteThread(0);
+}
+
 int module_start(SceSize argc, const void *args) {
     (void)argc;
     (void)args;
+    SceUID gfd = sceIoOpen(GUARD_PATH, SCE_O_RDONLY, 0);
+    if (gfd >= 0) {
+        sceIoClose(gfd);
+        static const char msg[] = "guard: Settings crashed last time with vitaflux loaded, so the vitaflux page "
+                                  "is disabled. Delete " GUARD_PATH " to try again.\n";
+        slog_line(msg, (int)sizeof msg - 1);
+        return SCE_KERNEL_START_SUCCESS; /* stay loaded but do nothing */
+    }
+    gfd = sceIoOpen(GUARD_PATH, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0666);
+    if (gfd >= 0) {
+        sceIoWrite(gfd, "settings starting\n", 18);
+        sceIoClose(gfd);
+        g_guard_set = 1;
+        SceUID t = sceKernelCreateThread("VitaFluxGuard", guard_thread, 0x10000100, 0x1000, 0, 0, NULL);
+        if (t >= 0) sceKernelStartThread(t, 0, NULL);
+    }
     /* SceSettings' imports of sceKernelLoadStartModule / sceKernelStopUnloadModule
      * (SceLibKernel 0xCAE9ACE6) and of the PAF XML layout loader (0x3D643CE8). */
     g_hook[H_LOAD] = taiHookFunctionImport(&g_ref[H_LOAD], "SceSettings", 0xCAE9ACE6, 0x2DCC4AFA,
@@ -277,5 +355,9 @@ int module_stop(SceSize argc, const void *args) {
     release(H_XML);
     release(H_UNLOAD);
     release(H_LOAD);
+    guard_clear();
+    if (g_xml_block >= 0) sceKernelFreeMemBlock(g_xml_block);
+    g_xml_block = -1;
+    g_xml = 0;
     return SCE_KERNEL_STOP_SUCCESS;
 }

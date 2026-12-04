@@ -14,6 +14,13 @@
 - Releases now attach the three plugin files individually as well as the zip.
 - Diagnostics: `test_r` / `test_g` / `test_b` config keys; the log shows the
   colour gains sent.
+- Settings plugin: no longer reserves ~160 KB of the Settings app's memory up
+  front. It allocates only while building the vitaflux page, sized to fit.
+- Settings crash guard: if Settings crashes early with vitaflux loaded, the
+  next launch skips the vitaflux page so Settings opens normally (logged in
+  `ux0:data/vitaflux_settings.log`; delete `ux0:data/vitaflux_settings.pending`
+  to try again). Prompted by a report of Settings crashing (C2-12828-1) on a
+  PS Vita 1000 with firmware 3.60.
 - Builds correctly after cloning on Windows (line endings fixed).
 
 ## 0.0.1

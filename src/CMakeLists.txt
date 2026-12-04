@@ -76,5 +76,7 @@ target_link_libraries(vitaflux_settings
   taihen_stub
   SceLibKernel_stub
   SceIofilemgr_stub
+  SceSysmem_stub
+  SceKernelThreadMgr_stub
   gcc)
 vf_create_self(vitaflux_settings.suprx vitaflux_settings vitaflux_settings.yml)
