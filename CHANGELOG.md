@@ -1,24 +1,20 @@
 # Changelog
 
-## 0.0.3
-
-- **Night backlight** (Settings > Sound & Display > vitaflux): Normal, -20%,
-  -35%, -50%, -65%. Lowers the PS Vita 2000's LCD backlight below Sony's
-  minimum while Night Light is on, for less piercing whites in the dark.
-  The kernel module finds Sony's backlight table by content (exactly one match
-  or nothing is written), only ever lowers it, applies it only on request
-  (never at boot), and restores Sony's exact bytes when off. On models
-  without SceLcd it reports "unavailable" and does nothing.
-- Update **all three files** together (the kernel module has a new syscall).
-- Diagnostics: `test_r` / `test_g` / `test_b` config keys; the log shows the
-  gains sent.
-
 ## 0.0.2
 
-- New **Tone** setting (Settings > Sound & Display > vitaflux):
-  **Amber** (new default, phone-style, cuts more green so it looks less yellow),
-  **Sunset** (deep orange), **Natural** (the 0.0.1 f.lux/blackbody look).
-- Release now also attaches the three plugin files individually.
+- **Tone** setting: **Amber** (new default, phone-style, cuts more green so it
+  looks less yellow), **Sunset** (deep orange), **Natural** (the 0.0.1 look).
+- **Night backlight**: Normal, -20%, -35%, -50%, -65%. Lowers the PS Vita
+  2000's LCD backlight below Sony's minimum while Night Light is on, for
+  softer whites in the dark. It finds Sony's backlight table by its contents
+  and writes only on an exact single match, only lowers it, never acts at
+  boot, and restores Sony's original values when off. Models without an LCD
+  driver report "unavailable".
+- Update **all three files** together: the kernel module has a new function.
+- Releases now attach the three plugin files individually as well as the zip.
+- Diagnostics: `test_r` / `test_g` / `test_b` config keys; the log shows the
+  colour gains sent.
+- Builds correctly after cloning on Windows (line endings fixed).
 
 ## 0.0.1
 
