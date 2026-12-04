@@ -11,6 +11,7 @@ DIMS = [(0, "Off"), (50, "5%"), (100, "10%"), (150, "15%"), (250, "25%"), (400, 
 TIMES = list(range(0, 1440, 15))
 TRANSITIONS = [(0, "Instant"), (10, "10 min"), (20, "20 min"), (30, "30 min"), (45, "45 min"), (60, "1 hour"), (90, "1.5 hours")]
 MODES = [(0, "Always on (24/7)"), (1, "Custom schedule")]
+BACKLIGHTS = [(1000, "Normal"), (800, "-20%"), (650, "-35%"), (500, "-50%"), (350, "-65%")]
 TONES = [(1, "Amber (phone-style)"), (2, "Sunset (deep orange)"), (0, "Natural (f.lux)")]
 
 def a(**kw):
@@ -36,6 +37,7 @@ xml = "\n".join([
     lst("mode", "Mode", MODES, "Always on keeps it warm 24/7. Custom schedule follows the times below."),
     lst("kelvin", "Colour temperature", [(k, f"{k} K") for k in KELVINS], "Also on the Quick Menu slider. Lower is warmer."),
     lst("tone", "Tone", TONES, "Amber cuts more green than Natural, so it looks less yellow."),
+    lst("backlight", "Night backlight", BACKLIGHTS, "Lowers the LCD backlight below the normal minimum while Night Light is on (PS Vita 2000)."),
     lst("dim", "Dim as it gets warmer", DIMS, "Lowers screen brightness along with the colour temperature."),
     f'  <label {a(id="nl_schedule_label", title="Custom schedule")}/>',
     lst("on_min", "Turn on at", [(m, hhmm(m)) for m in TIMES]),
@@ -68,6 +70,7 @@ static const char nl_settings_fragment[] =
 {c_array("nl_opt_kelvin", KELVINS)}
 {c_array("nl_opt_dim", [v for v, _ in DIMS])}
 {c_array("nl_opt_tone", [v for v, _ in TONES])}
+{c_array("nl_opt_backlight", [v for v, _ in BACKLIGHTS])}
 {c_array("nl_opt_time", TIMES)}
 {c_array("nl_opt_transition", [v for v, _ in TRANSITIONS])}
 

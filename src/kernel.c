@@ -31,6 +31,7 @@
 #include <psp2kern/kernel/threadmgr.h>
 #include <psp2kern/display.h>
 #include <stdint.h>
+#include <taihen.h>
 
 #include "vitaflux_kernel.h"
 
@@ -139,10 +140,145 @@ static int apply_plane(unsigned p, const int gain[3], int identity) {
     return 0;
 }
 
+/* ---------- LCD backlight table ---------- */
+/*
+ * SceLcd maps every brightness setting to one of 17 backlight levels from
+ * 0x1F to 0xFF, kept in a small table inside the module (FW 3.65: text
+ * segment offset 0x1B48). 0x1F is why the PCH-2000 never gets very dim.
+ * To lower it we:
+ *  - only act on request (never at boot) and only on the handheld LCD,
+ *  - resolve SceLcd at runtime (no import: the module must still load on
+ *    OLED units, which have no SceLcd),
+ *  - search SceLcd's text for exactly one run of 17 strictly rising bytes
+ *    from 0x1F to 0xFF, checking every page is mapped before reading it;
+ *    anything else and we write nothing,
+ *  - write with taiInjectDataForKernel, so releasing it restores Sony's
+ *    exact bytes, then re-send the current brightness so it takes effect,
+ *  - only ever lower entries, never below VF_BL_FLOOR, keep them rising.
+ */
+#define LCD_LEVELS 17
+#define LCD_SCAN_END 0x4000u /* SceLcd text is ~0x1E64 bytes on 3.65 */
+#define NID_LCD_GET_BRIGHTNESS 0x3A6D6AC3
+#define NID_LCD_SET_BRIGHTNESS 0x581D3A87
+
+int module_get_offset(SceUID pid, SceUID modid, int segidx, size_t offset, uintptr_t *addr);
+int module_get_export_func(SceUID pid, const char *modname, uint32_t libnid, uint32_t funcnid,
+                           uintptr_t *func);
+
+static volatile int g_bl_req = VF_GAIN_ONE;
+static volatile unsigned g_bl_seq, g_bl_done;
+static volatile int g_bl_status = VF_BL_IDLE;
+static int g_lcd_state; /* 0 not looked yet, 1 found, -1 unavailable, -2 not found */
+static SceUID g_lcd_modid = -1, g_bl_inject = -1;
+static uint32_t g_lcd_off;
+static uint8_t g_lcd_stock[LCD_LEVELS];
+static SceUInt32 (*lcd_get)(void);
+static int (*lcd_set)(SceUInt32);
+
+static int lcd_page_mapped(uintptr_t addr) { return ksceKernelFindMemBlockByAddr((const void *)addr, 1) >= 0; }
+
+static int lcd_is_table(const volatile uint8_t *b) {
+    if (b[0] != 0x1F || b[LCD_LEVELS - 1] != 0xFF) return 0;
+    for (int i = 0; i + 1 < LCD_LEVELS; i++)
+        if (b[i] >= b[i + 1]) return 0;
+    return 1;
+}
+
+static int lcd_locate(void) {
+    if (g_lcd_state) return g_lcd_state;
+    tai_module_info_t info;
+    for (unsigned i = 0; i < sizeof info; i++) ((char *)&info)[i] = 0;
+    info.size = sizeof info;
+    uintptr_t fget = 0, fset = 0, base = 0;
+    if (taiGetModuleInfoForKernel(KERNEL_PID, "SceLcd", &info) < 0 ||
+        module_get_export_func(KERNEL_PID, "SceLcd", TAI_ANY_LIBRARY, NID_LCD_GET_BRIGHTNESS, &fget) < 0 ||
+        module_get_export_func(KERNEL_PID, "SceLcd", TAI_ANY_LIBRARY, NID_LCD_SET_BRIGHTNESS, &fset) < 0 ||
+        !fget || !fset || module_get_offset(KERNEL_PID, info.modid, 0, 0, &base) < 0 || !base)
+        return g_lcd_state = -1;
+
+    int hits = 0;
+    uint32_t found = 0;
+    for (uint32_t page = 0; page < LCD_SCAN_END; page += 0x1000u) {
+        /* the next page too, so a table crossing the boundary is readable */
+        if (!lcd_page_mapped(base + page)) break;
+        uint32_t end = page + 0x1000u;
+        uint32_t limit = lcd_page_mapped(base + end) ? end : end - LCD_LEVELS;
+        for (uint32_t off = page; off < limit; off++)
+            if (lcd_is_table((const volatile uint8_t *)(base + off))) {
+                hits++;
+                found = off;
+            }
+    }
+    if (hits != 1) return g_lcd_state = -2;
+
+    const volatile uint8_t *t = (const volatile uint8_t *)(base + found);
+    for (int i = 0; i < LCD_LEVELS; i++) g_lcd_stock[i] = t[i];
+    g_lcd_modid = info.modid;
+    g_lcd_off = found;
+    lcd_get = (SceUInt32(*)(void))fget;
+    lcd_set = (int (*)(SceUInt32))fset;
+    return g_lcd_state = 1;
+}
+
+/* Re-send the current brightness so SceLcd re-reads its table. */
+static void lcd_refresh(void) {
+    SceUInt32 cur = lcd_get();
+    if (cur >= 2 && cur <= 0x10000) lcd_set(cur); /* 0 = off, 1 = system dim: not table-based */
+}
+
+static void apply_backlight(int permille) {
+    int st = lcd_locate();
+    if (st == -1) {
+        g_bl_status = VF_BL_UNAVAILABLE;
+        return;
+    }
+    if (st == -2) {
+        g_bl_status = VF_BL_NOT_FOUND;
+        return;
+    }
+    if (g_bl_inject >= 0) {
+        taiInjectReleaseForKernel(g_bl_inject); /* back to Sony's bytes */
+        g_bl_inject = -1;
+    }
+    if (permille >= VF_GAIN_ONE) {
+        lcd_refresh();
+        g_bl_status = VF_BL_OFF;
+        return;
+    }
+    uint8_t t[LCD_LEVELS];
+    int prev = 0;
+    for (int i = 0; i < LCD_LEVELS; i++) {
+        int v = g_lcd_stock[i] * permille / VF_GAIN_ONE;
+        if (v < VF_BL_FLOOR) v = VF_BL_FLOOR;
+        if (v < prev) v = prev; /* keep it non-decreasing */
+        if (v > g_lcd_stock[i]) v = g_lcd_stock[i]; /* never brighter than Sony */
+        t[i] = (uint8_t)v;
+        prev = v;
+    }
+    g_bl_inject = taiInjectDataForKernel(KERNEL_PID, g_lcd_modid, 0, g_lcd_off, t, LCD_LEVELS);
+    if (g_bl_inject < 0) {
+        g_bl_status = VF_BL_INJECT_FAILED;
+        return;
+    }
+    lcd_refresh();
+    g_bl_status = VF_BL_ON;
+}
+
 static int worker(SceSize args, void *argp) {
     (void)args;
     (void)argp;
     while (!g_stop) {
+        if (g_bl_done != g_bl_seq) {
+            unsigned bseq = g_bl_seq;
+            int want = g_bl_req;
+            if (want < VF_GAIN_ONE && !handheld_active()) {
+                ksceKernelDelayThread(500000); /* HDMI / asleep: later */
+            } else {
+                apply_backlight(want);
+                g_bl_done = bseq;
+            }
+            continue;
+        }
         if (g_done_seq == g_req_seq) {
             ksceKernelWaitSema(g_sema, 1, NULL);
             continue;
@@ -204,11 +340,27 @@ int vitafluxSetGains(int r, int g, int b) {
     return ret;
 }
 
+int vitafluxSetBacklight(int permille) {
+    int state, ret = -1;
+    ENTER_SYSCALL(state);
+    if (permille >= VF_BL_MIN_PERMILLE && permille <= VF_GAIN_ONE && g_sema >= 0) {
+        if (permille != g_bl_req || g_bl_status == VF_BL_IDLE) {
+            g_bl_req = permille;
+            g_bl_seq++;
+            ksceKernelSignalSema(g_sema, 1);
+        }
+        ret = 0;
+    }
+    EXIT_SYSCALL(state);
+    return ret;
+}
+
 int vitafluxGetStatus(void) {
     int state;
     ENTER_SYSCALL(state);
     int s = g_status | (g_owned[0] || g_owned[1] ? VF_STATUS_TINTED_FLAG : 0) |
-            (g_done_seq != g_req_seq ? VF_STATUS_PENDING_FLAG : 0) | (VF_API_VERSION << 16);
+            (g_done_seq != g_req_seq ? VF_STATUS_PENDING_FLAG : 0) | (VF_API_VERSION << 16) |
+            ((g_bl_status & 0xFF) << 24);
     EXIT_SYSCALL(state);
     return s;
 }
@@ -242,6 +394,10 @@ int module_stop(SceSize argc, const void *args) {
         SceUInt timeout = 2000000;
         ksceKernelWaitThreadEnd(g_thread, NULL, &timeout);
         ksceKernelDeleteThread(g_thread);
+    }
+    if (g_bl_inject >= 0) { /* Sony's backlight table back */
+        taiInjectReleaseForKernel(g_bl_inject);
+        if (lcd_get) lcd_refresh();
     }
     /* Best effort: put the native matrix back. */
     if (g_regs)

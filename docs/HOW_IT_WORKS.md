@@ -55,6 +55,23 @@ Matrix entries are 12-bit two's complement: 512 = 1.0.
 1 on, 2 off, 3 deferred, 4 refused, 5 mapping error. Flags: `0x100` tinted,
 `0x200` request pending.
 
+### Night backlight
+
+`SceLcd` maps every brightness setting to one of 17 backlight levels
+(`0x1F`…`0xFF`) stored in its text segment (FW 3.65: offset `0x1B48`).
+`0x1F` is why the PS Vita 2000 never gets very dim. `vitafluxSetBacklight`:
+
+- resolves SceLcd at runtime (no import, so the module still loads on OLED
+  units), searches its text for **exactly one** run of 17 strictly rising
+  bytes from `0x1F` to `0xFF`, and checks each page is mapped before reading.
+  Anything else means nothing is written (status `VF_BL_NOT_FOUND`);
+- writes a scaled copy with `taiInjectDataForKernel`: only ever lower than
+  Sony's, never below 4, still rising. It then re-sends the current
+  brightness so it takes effect;
+- releases the injection (Sony's exact bytes) at 100% and on unload.
+
+It runs only on request, never at boot.
+
 ## Quick Menu plugin (`src/vitaflux.c`)
 
 A QuickMenuReborn V2.5 frontend with a checkbox, a slider and two labels.

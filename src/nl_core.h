@@ -37,6 +37,7 @@ typedef struct {
     int most_kelvin;    /* slider right end (warmest) */
     int dim;            /* permille dimming at most_kelvin, scales with warmth */
     int tone;           /* NL_TONE_* */
+    int backlight;      /* night backlight, permille of Sony's levels (1000 = normal, min 350) */
     int test_r, test_g, test_b; /* diagnostics: fixed gains (permille) while all >= 0; -1 = off */
     int on_min;         /* schedule: minute of day the night starts */
     int off_min;        /* schedule: minute of day the night ends */
@@ -86,6 +87,10 @@ nl_state nl_effective(const nl_config *c, int baseline_k, int level);
 #define NL_GAIN_ONE 1000
 void nl_gains(int kelvin, int dim, int out[3]); /* NL_TONE_NATURAL */
 void nl_gains_tone(int kelvin, int dim, int tone, int out[3]);
+
+/* Backlight permille to request at a given night level, in 50-permille
+ * steps so a schedule ramp doesn't rewrite the table every second. */
+int nl_backlight(const nl_config *c, int level);
 
 /* Linear fade from -> to. elapsed >= duration returns to. */
 int nl_fade(int from, int to, int64_t elapsed_us, int64_t duration_us);

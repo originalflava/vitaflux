@@ -18,6 +18,7 @@ void nl_config_default(nl_config *c) {
     c->most_kelvin = 1900;  /* slider right end: candle-orange, no blue */
     c->dim = 0;
     c->tone = NL_TONE_AMBER;
+    c->backlight = 1000;
     c->test_r = c->test_g = c->test_b = -1;
     c->on_min = 21 * 60;
     c->off_min = 7 * 60;
@@ -50,6 +51,7 @@ void nl_config_sanitize(nl_config *c) {
     c->kelvin = clampi(c->kelvin, c->most_kelvin, c->least_kelvin);
     c->dim = clampi(c->dim, 0, NL_DIM_MAX);
     c->tone = clampi(c->tone, NL_TONE_NATURAL, NL_TONE_SUNSET);
+    c->backlight = clampi(c->backlight, 350, 1000);
     c->test_r = c->test_r < 0 ? -1 : clampi(c->test_r, 0, 1000);
     c->test_g = c->test_g < 0 ? -1 : clampi(c->test_g, 0, 1000);
     c->test_b = c->test_b < 0 ? -1 : clampi(c->test_b, 0, 1000);
@@ -76,6 +78,7 @@ static const struct {
     {"most_kelvin", offsetof(nl_config, most_kelvin)},
     {"dim", offsetof(nl_config, dim)},
     {"tone", offsetof(nl_config, tone)},
+    {"backlight", offsetof(nl_config, backlight)},
     {"test_r", offsetof(nl_config, test_r)},
     {"test_g", offsetof(nl_config, test_g)},
     {"test_b", offsetof(nl_config, test_b)},
@@ -325,6 +328,13 @@ void nl_gains_tone(int kelvin, int dim, int tone, int out[3]) {
 }
 
 void nl_gains(int kelvin, int dim, int out[3]) { nl_gains_tone(kelvin, dim, NL_TONE_NATURAL, out); }
+
+int nl_backlight(const nl_config *c, int level) {
+    level = clampi(level, 0, NL_LEVEL_MAX);
+    int v = 1000 - (1000 - c->backlight) * level / NL_LEVEL_MAX;
+    v = (v + 25) / 50 * 50;
+    return clampi(v, 350, 1000);
+}
 
 int nl_fade(int from, int to, int64_t elapsed_us, int64_t duration_us) {
     if (duration_us <= 0 || elapsed_us >= duration_us) return to;

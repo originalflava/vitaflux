@@ -33,6 +33,8 @@ target_compile_definitions(vitaflux_kernel PRIVATE __VITA_KERNEL__)
 target_compile_options(vitaflux_kernel PRIVATE -mgeneral-regs-only -fno-tree-vectorize)
 set_target_properties(vitaflux_kernel PROPERTIES LINK_FLAGS "-nostdlib -Wl,-q")
 target_link_libraries(vitaflux_kernel
+  taihenForKernel_stub
+  taihenModuleUtils_stub
   SceDisplayForDriver_stub
   SceSysmemForDriver_stub
   SceThreadmgrForDriver_stub

@@ -187,6 +187,8 @@ static void log_status(void) {
 }
 
 static int g_sent_tone = -1;
+static int g_sent_bl = -1; /* last backlight permille sent */
+static int g_bl_failures;
 static int g_last_gains[3];
 static int g_test[3] = {-1, -1, -1}; /* diagnostics from the config, see nl_core.h */
 static int g_sent_test = -2;
@@ -261,6 +263,20 @@ static int worker(SceSize args, void *argp) {
         g_test[2] = c.test_b;
         if (test_active() && level == 0) level = NL_LEVEL_MAX; /* test shows even when off */
         target = nl_effective(&c, NL_NEUTRAL_K, level);
+        /* Night backlight: set once per change (not faded), never during tests. */
+        {
+            int bl = test_active() ? 1000 : nl_backlight(&c, level);
+            if (bl != g_sent_bl && (g_sent_bl >= 0 || bl != 1000)) {
+                int r = vitafluxSetBacklight(bl);
+                if (r >= 0) {
+                    g_sent_bl = bl;
+                    sceKernelDelayThread(100000);
+                    nl_log("backlight %d/1000 -> kernel status 0x%08X\n", bl, vitafluxGetStatus());
+                } else if (g_bl_failures++ < 3) {
+                    nl_log("vitafluxSetBacklight(%d) failed 0x%08X\n", bl, r);
+                }
+            }
+        }
         if (cur.kelvin >= 0 && (c.tone != g_sent_tone || test_sig() != g_sent_test))
             cur.kelvin = -1; /* tone or test values changed: re-send now */
 
@@ -326,6 +342,9 @@ static int worker(SceSize args, void *argp) {
     if (cur.kelvin >= 0 && (cur.kelvin != NL_NEUTRAL_K || cur.dim != 0)) {
         nl_state base = {NL_NEUTRAL_K, 0};
         send(base, NL_TONE_NATURAL);
+    }
+    if (g_sent_bl >= 0 && g_sent_bl != 1000) {
+        vitafluxSetBacklight(1000);
     }
     return 0;
 }

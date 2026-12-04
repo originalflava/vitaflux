@@ -67,6 +67,7 @@ If the Vita won't boot, hold **L** while powering on to skip all plugins.
 | Mode | Always on (24/7) · Custom schedule |
 | Colour temperature | 4000 K … 1900 K, default 2700 K |
 | Tone | Amber (default, phone-style) · Sunset (deep orange) · Natural (f.lux) |
+| Night backlight | Normal (default) · −20 · −35 · −50 · −65 % (lowers the LCD backlight below Sony's minimum; PS Vita 2000) |
 | Dim as it gets warmer | Off (default) · 5 · 10 · 15 · 25 · 40 % |
 | Turn on at / Turn off at | 15-minute steps |
 | Transition | Instant … 1.5 hours |

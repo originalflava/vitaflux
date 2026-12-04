@@ -12,3 +12,4 @@ VitaFluxKernel:
       functions:
         - vitafluxSetGains
         - vitafluxGetStatus
+        - vitafluxSetBacklight

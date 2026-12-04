@@ -12,7 +12,7 @@ done
 echo "syntax check OK"
 if [ -n "${VITA_HEADERS:-}" ]; then
   gcc -std=gnu11 -O1 -fsanitize=address,undefined -w -DVF_HOST_TEST -D__VITA_KERNEL__ \
-      -include kernel_host_prelude.h -I"$VITA_HEADERS" -I../src kernel_host_test.c -o kernel_host_test
+      -include kernel_host_prelude.h -I"$VITA_HEADERS" -I../src -Imock kernel_host_test.c -o kernel_host_test
   ./kernel_host_test
   rm -f kernel_host_test
 fi

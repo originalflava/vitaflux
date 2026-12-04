@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.3
+
+- **Night backlight** (Settings > Sound & Display > vitaflux): Normal, -20%,
+  -35%, -50%, -65%. Lowers the PS Vita 2000's LCD backlight below Sony's
+  minimum while Night Light is on, for less piercing whites in the dark.
+  The kernel module finds Sony's backlight table by content (exactly one match
+  or nothing is written), only ever lowers it, applies it only on request
+  (never at boot), and restores Sony's exact bytes when off. On models
+  without SceLcd it reports "unavailable" and does nothing.
+- Update **all three files** together (the kernel module has a new syscall).
+- Diagnostics: `test_r` / `test_g` / `test_b` config keys; the log shows the
+  gains sent.
+
 ## 0.0.2
 
 - New **Tone** setting (Settings > Sound & Display > vitaflux):

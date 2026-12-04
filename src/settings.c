@@ -118,6 +118,7 @@ static int nl_reg_get(const char *name, int *value) {
     else if (is(name, "kelvin")) v = SNAP(nl_opt_kelvin, v);
     else if (is(name, "dim")) v = SNAP(nl_opt_dim, v);
     else if (is(name, "tone")) v = SNAP(nl_opt_tone, v);
+    else if (is(name, "backlight")) v = SNAP(nl_opt_backlight, v);
     else if (is(name, "on_min") || is(name, "off_min")) v = SNAP(nl_opt_time, v);
     else if (is(name, "transition_min")) v = SNAP(nl_opt_transition, v);
     *value = v;

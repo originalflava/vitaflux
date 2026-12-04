@@ -69,6 +69,12 @@ int main(void) {
     { nl_config t; nl_config_default(&t); CHECK(t.test_r == -1 && t.test_g == -1 && t.test_b == -1);
       nl_config_parse(&t, "test_r=1000\ntest_g=0\ntest_b=5000\n"); CHECK(t.test_r == 1000 && t.test_g == 0 && t.test_b == 1000);
       nl_config_parse(&t, "test_r=-7\n"); CHECK(t.test_r == -1); }
+    /* night backlight: off by default, scales with level, 50-permille steps, floor 350 */
+    { nl_config b; nl_config_default(&b); CHECK(b.backlight == 1000 && nl_backlight(&b, 1000) == 1000);
+      b.backlight = 500; CHECK(nl_backlight(&b, 0) == 1000 && nl_backlight(&b, 1000) == 500 && nl_backlight(&b, 500) == 750);
+      CHECK(nl_backlight(&b, 333) % 50 == 0);
+      nl_config_parse(&b, "backlight=100\n"); CHECK(b.backlight == 350 && nl_backlight(&b, 1000) == 350);
+      nl_config_parse(&b, "backlight=5000\n"); CHECK(b.backlight == 1000); }
     /* key access (Settings bridge) */
     { nl_config e; nl_config_default(&e); int v;
       CHECK(nl_config_get(&e, "dim", &v) == 0 && v == 0);
