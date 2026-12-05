@@ -4,3 +4,4 @@
 SceUID sceKernelAllocMemBlock(const char *name, int type, SceSize size, void *opt);
 int sceKernelFreeMemBlock(SceUID uid);
 int sceKernelGetMemBlockBase(SceUID uid, void **base);
+SceUID sceKernelFindMemBlockByAddr(const void *addr, SceSize size);

@@ -212,7 +212,10 @@ static int g_xml_calls;
 
 static int xml_load_hook(int ctx, void *buf, int size, int unk) {
     if (g_xml_calls++ < 3) slog("xml_enter", size, (int)(uintptr_t)buf); /* before anything else: shows we got here */
-    if (buf && size > 0 && (char *)buf != g_xml) {
+    /* Only read the layout if it's plausible and in mapped memory. */
+    if (buf && size > 0 && size < 0x400000 && (char *)buf != g_xml &&
+        sceKernelFindMemBlockByAddr(buf, 1) >= 0 &&
+        sceKernelFindMemBlockByAddr((const char *)buf + size - 1, 1) >= 0) {
         size_t n = 0;
         if (g_ready && is_sound_page((const char *)buf, size)) {
             size_t need = (size_t)size + sizeof nl_settings_fragment + 1;
@@ -350,7 +353,9 @@ int module_start(SceSize argc, const void *args) {
                                              stop_unload_hook);
     slog("start_load_hook", 0, g_hook[H_LOAD]);
     slog("start_unload_hook", 0, g_hook[H_UNLOAD]);
-    try_xml_hook("xml_hook_at_start"); /* usually not resolved yet: retried later */
+    /* The layout hook goes in after Settings' first module load (see
+     * load_start_hook), not here. On 3.65 it can't be placed this early
+     * anyway; on 3.60 it can, and Settings crashed when it was. */
     slog("start_done", 0, 0);
     /* Keep running even if some hooks failed, so the log shows what works. */
     /* The core may already be loaded if we were started late. */

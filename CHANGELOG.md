@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.0.3
 
+- Settings plugin: fixed the Settings crash (C2-12828-1) on firmware 3.60.
+  The page hook is now placed after Settings has started, as it already was
+  on 3.65, and page data is checked to be valid memory before it's read.
 - Settings plugin: if it's listed under the wrong section of `config.txt`
   (for example `*ALL`), it now unloads itself in every app except Settings
   instead of running there.
