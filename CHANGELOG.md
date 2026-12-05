@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.4
+
+- Settings plugin: the vitaflux page was missing from Sound & Display in
+  0.0.3. A memory check added there rejected every Settings page; it's
+  removed. The later hook placement from 0.0.3 (the 3.60 fix attempt) stays.
+
 ## 0.0.3
 
 - Settings plugin: fix attempt for the Settings crash (C2-12828-1) on firmware 3.60.

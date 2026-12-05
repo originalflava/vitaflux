@@ -211,11 +211,13 @@ static char *xml_buffer(size_t need) {
 static int g_xml_calls;
 
 static int xml_load_hook(int ctx, void *buf, int size, int unk) {
-    if (g_xml_calls++ < 3) slog("xml_enter", size, (int)(uintptr_t)buf); /* before anything else: shows we got here */
-    /* Only read the layout if it's plausible and in mapped memory. */
-    if (buf && size > 0 && size < 0x400000 && (char *)buf != g_xml &&
-        sceKernelFindMemBlockByAddr(buf, 1) >= 0 &&
-        sceKernelFindMemBlockByAddr((const char *)buf + size - 1, 1) >= 0) {
+    if (g_xml_calls++ < 3) { /* before anything else: shows we got here */
+        slog("xml_enter", size, (int)(uintptr_t)buf);
+        /* Diagnostic only: layouts live in memory this lookup doesn't know
+         * (0.0.3 required it and so never saw a page). */
+        slog("xml_mem", 0, buf ? sceKernelFindMemBlockByAddr(buf, 1) : 0);
+    }
+    if (buf && size > 0 && size < 0x400000 && (char *)buf != g_xml) {
         size_t n = 0;
         if (g_ready && is_sound_page((const char *)buf, size)) {
             size_t need = (size_t)size + sizeof nl_settings_fragment + 1;
