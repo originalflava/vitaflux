@@ -7,6 +7,8 @@
   the screen. Before, it stopped completely without a trace in the log.
 - Quick Menu: the separator line is optional; on builds where its style isn't
   available it's skipped instead of taking the whole Quick Menu part down.
+- Docs: QuickMenuReborn reads `ux0:QuickMenuReborn/` first when that folder
+  exists; `vitaflux.suprx` must go there in that case.
 
 ## 0.0.4
 
