@@ -46,7 +46,7 @@ Requirements: HENkaku/Ensō with taiHEN, and
    |---|---|
    | `vitaflux.skprx` | `ur0:tai/` |
    | `vitaflux_settings.suprx` | `ur0:tai/` |
-   | `vitaflux.suprx` | `ur0:QuickMenuReborn/` |
+   | `vitaflux.suprx` | `ux0:QuickMenuReborn/` if that folder exists, otherwise `ur0:QuickMenuReborn/` |
 
 4. Add the two `.skprx`/`.suprx` lines to `config.txt`, merging into your
    existing sections (never create a second `*KERNEL` or `*NPXS10015`):
@@ -72,8 +72,12 @@ three parts. The other two aren't loading:
 - `ur0:tai/vitaflux.skprx` must be listed under `*KERNEL` in the config.txt
   taiHEN actually uses (`ux0:tai/config.txt` if it exists, otherwise
   `ur0:tai/config.txt`). Without it, nothing can change the screen colours.
-- `vitaflux.suprx` must be in `ur0:QuickMenuReborn/`, not `ur0:tai/`, and
-  not listed in config.txt.
+- `vitaflux.suprx` must be in the folder QuickMenuReborn actually reads:
+  **`ux0:QuickMenuReborn/` if that folder exists**, and only otherwise
+  `ur0:QuickMenuReborn/`. QuickMenuReborn checks ux0 first and then ignores
+  the ur0 folder completely. It must not be in `ur0:tai/` or listed in
+  config.txt. If `ux0:data/vitaflux.log` never appears after opening the
+  Quick Menu, this is almost always the reason.
 - QuickMenuReborn **V2.5** must be installed and working: holding PS should
   show its extra Quick Menu entries.
 - Do a full **reboot** (not just "Refresh taiHEN"). Kernel plugins only load
