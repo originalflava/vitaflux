@@ -37,18 +37,6 @@ control from the Quick Menu, with 24/7 or scheduled modes in System Settings.
 Requirements: HENkaku/Ensō with taiHEN, and
 [QuickMenuReborn](https://github.com/Ibrahim778/QuickMenuReborn) **V2.5**.
 
-**Easiest:** download `vitaflux_installer.vpk` from
-[Releases](https://github.com/originalflava/vitaflux/releases), install it
-with VitaShell, open it and press X, then reboot. It copies every file to
-the folder taiHEN and QuickMenuReborn actually read, adds the lines to the
-config.txt taiHEN actually uses (keeping a backup next to it as
-`config.txt.vitaflux-backup`), removes copies in wrong places, and shows a
-check of the whole setup. Opening it again any time shows that check; it is
-also saved to `ux0:data/vitaflux_install.txt`, handy for bug reports.
-Triangle uninstalls.
-
-**Manual install:**
-
 1. Download `vitaflux-x.y.z.zip` from [Releases](https://github.com/originalflava/vitaflux/releases).
 2. Back up `ur0:tai/config.txt`. (If `ux0:tai/config.txt` exists, that file is
    the one taiHEN uses.)
@@ -76,9 +64,6 @@ Triangle uninstalls.
 VitaBrightEX's filter or VitaDisplayCalibration's colour profiles.
 
 ### Troubleshooting
-
-First, open the vitaflux installer: its check screen shows exactly which
-part is missing or in the wrong place.
 
 **The vitaflux page is in Settings, but the screen doesn't change and
 there's nothing in the Quick Menu.** The Settings page is only one of the
