@@ -45,4 +45,5 @@ jobs:
             out/vitaflux.skprx
             out/vitaflux.suprx
             out/vitaflux_settings.suprx
+            out/vitaflux_installer.vpk
           generate_release_notes: true

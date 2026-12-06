@@ -9,6 +9,9 @@ gcc -std=gnu11 -Wall -Wextra -O1 -fsanitize=address,undefined -Wno-builtin-decla
     -Imock -I../src cfgio_host_test.c ../src/nl_cfgio.c ../src/nl_core.c -o cfgio_host_test
 ./cfgio_host_test
 rm -f cfgio_host_test
+gcc -std=gnu11 -Wall -Wextra -O1 -fsanitize=address,undefined installer_host_test.c ../installer/tai_cfg.c -o installer_host_test
+./installer_host_test
+rm -f installer_host_test
 for f in vitaflux settings nl_cfgio; do
   gcc -std=gnu11 -Wall -Wextra -Werror -Wno-builtin-declaration-mismatch -fno-builtin -fsyntax-only \
       -Imock -I../sdk -I../src ../src/$f.c

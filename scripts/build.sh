@@ -21,6 +21,11 @@ echo "kernel FPU check: 0 VFP/NEON instructions"
 
 mkdir -p "$ROOT/out"
 cp "$ROOT/build/vitaflux.skprx" "$ROOT/build/vitaflux.suprx" "$ROOT/build/vitaflux_settings.suprx" "$ROOT/out/"
+# Installer app (embeds the three plugins above)
+cmake -S "$ROOT/installer" -B "$ROOT/build/installer" -DPAYLOAD="$ROOT/out"
+cmake --build "$ROOT/build/installer"
+cp "$ROOT/build/installer/vitaflux_installer.vpk" "$ROOT/out/"
+
 echo
 echo "Built:"
 ls -l "$ROOT/out"

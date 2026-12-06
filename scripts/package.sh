@@ -15,6 +15,7 @@ mkdir -p "$STAGE/ur0/tai" "$STAGE/ur0/QuickMenuReborn"
 cp "$OUT/vitaflux.skprx" "$OUT/vitaflux_settings.suprx" "$STAGE/ur0/tai/"
 cp "$OUT/vitaflux.suprx" "$STAGE/ur0/QuickMenuReborn/"
 cp "$ROOT/LICENSE" "$STAGE/"
+[ -f "$OUT/vitaflux_installer.vpk" ] && cp "$OUT/vitaflux_installer.vpk" "$STAGE/"
 
 cat > "$STAGE/INSTALL.txt" <<TXT
 vitaflux $VER - Night Light for PS Vita
@@ -23,11 +24,17 @@ Tested on PS Vita 2000 (LCD) only. UNTESTED on PS Vita 1000 (OLED) - use at your
 Requires: HENkaku/Enso + taiHEN, QuickMenuReborn V2.5 installed.
 Do NOT run VitaBrightEX or VitaDisplayCalibration colour profiles at the same time.
 
+EASIEST: install vitaflux_installer.vpk with VitaShell, open it, press X, then
+reboot. It puts every file in the right place, edits the right config.txt
+(backup kept) and checks the whole setup. Manual steps below if you prefer.
+
 1. Back up ur0:tai/config.txt (if ux0:tai/config.txt exists, that is the active one).
 2. Copy the files from the ur0 folder of this zip to the same places on the Vita:
      ur0:tai/vitaflux.skprx
      ur0:tai/vitaflux_settings.suprx
      ur0:QuickMenuReborn/vitaflux.suprx
+       (if a ux0:QuickMenuReborn/ folder exists, put it there instead:
+        QuickMenuReborn only reads ur0 when there is no ux0 folder)
 3. Add these lines to config.txt, merging into existing sections
    (never create a second *KERNEL or *NPXS10015 section):
 
