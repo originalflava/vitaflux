@@ -68,7 +68,7 @@ static volatile unsigned g_loaded;   /* which widgets are on screen */
 static float g_slider_scale = 100.0f; /* PAF progressbar default max */
 static int g_scale_probed;
 static int g_log_lines;
-static const char *const g_widgets[] = {SEP_ID, ROW_ID, TITLE_ID, CHECK_ID, SLIDER_ID, DETAIL_ID, TONE_SLIDER_ID, TONE_LABEL_ID};
+static const char *g_widgets[8]; /* registered so far, in order */
 static int g_created;
 
 /* -nostdlib: the compiler may still emit these for struct copies. */
@@ -471,7 +471,7 @@ static void remove_widgets(void) {
 
 static int add(const char *wid, const char *parent, QMRWidgetType type, float w, float h, float x) {
     if (!QuickMenuRebornRegisterWidget(wid, parent, type)) return -1;
-    g_created++;
+    g_widgets[g_created++] = wid;
     QuickMenuRebornSetWidgetSize(wid, w, h, 0, 0);
     QuickMenuRebornSetWidgetColor(wid, 1, 1, 1, type == plane ? 0 : 1);
     QuickMenuRebornSetWidgetPosition(wid, x, 0, 0, 0);
@@ -509,32 +509,61 @@ int module_start(SceSize args, const void *argp) {
     /* QuickMenuReborn restores the checkbox from this on every open. */
     QuickMenuRebornSaveCheckBoxState(CHECK_ID, g_cfg.enabled);
 
-    if (!QuickMenuRebornRegisterWidgetFromStyleHash(SEP_ID, NULL, "plane", SEPARATOR_STYLE)) goto fail;
-    g_created++;
-    QuickMenuRebornSetWidgetSize(SEP_ID, SCE_PLANE_WIDTH, SCE_SEPARATOR_HEIGHT, 0, 0);
-    QuickMenuRebornSetWidgetColor(SEP_ID, 1, 1, 1, 1);
-    QuickMenuRebornAssignOnDeleteHandler(on_menu_delete, SEP_ID);
+    /* The separator uses a style from SceShell's own resources: optional, since
+     * it may not exist on every firmware / QuickMenuReborn build. */
+    int have_sep = 0;
+    if (QuickMenuRebornRegisterWidgetFromStyleHash(SEP_ID, NULL, "plane", SEPARATOR_STYLE)) {
+        g_widgets[g_created++] = SEP_ID;
+        have_sep = 1;
+        QuickMenuRebornSetWidgetSize(SEP_ID, SCE_PLANE_WIDTH, SCE_SEPARATOR_HEIGHT, 0, 0);
+        QuickMenuRebornSetWidgetColor(SEP_ID, 1, 1, 1, 1);
+        QuickMenuRebornAssignOnDeleteHandler(on_menu_delete, SEP_ID);
+    } else {
+        nl_log("quick menu: separator not available, skipping it\n");
+    }
 
-    if (add(ROW_ID, NULL, plane, SCE_PLANE_WIDTH, 80, 0) < 0) goto fail;
-    if (add(TITLE_ID, ROW_ID, text, 500, 75, -255) < 0) goto fail;
-    if (add(CHECK_ID, ROW_ID, check_box, 48, 48, 350) < 0) goto fail;
-    if (add(SLIDER_ID, NULL, slidebar, 760, 70, 0) < 0) goto fail;
-    if (add(DETAIL_ID, NULL, text, SCE_PLANE_WIDTH, 50, 0) < 0) goto fail;
-    if (add(TONE_SLIDER_ID, NULL, slidebar, 760, 70, 0) < 0) goto fail;
-    if (add(TONE_LABEL_ID, NULL, text, SCE_PLANE_WIDTH, 50, 0) < 0) goto fail;
-
-    QuickMenuRebornSetWidgetLabel(TITLE_ID, "vitaflux");
-    QuickMenuRebornSetWidgetLabel(DETAIL_ID, "Intensity");
-    QuickMenuRebornSetWidgetLabel(TONE_LABEL_ID, "Tone");
-    QuickMenuRebornAssignOnLoadHandler(on_title_load, TITLE_ID);
-    QuickMenuRebornAssignOnLoadHandler(on_detail_load, DETAIL_ID);
-    QuickMenuRebornAssignOnLoadHandler(on_slider_load, SLIDER_ID);
-    QuickMenuRebornAssignOnLoadHandler(on_tone_load, TONE_SLIDER_ID);
-    QuickMenuRebornAssignOnLoadHandler(on_tone_label_load, TONE_LABEL_ID);
-    QuickMenuRebornAssignDefaultCheckBoxRecall(CHECK_ID);
-    QuickMenuRebornRegisterEventHanlder(CHECK_ID, QMR_BUTTON_RELEASE_ID, on_check, NULL);
-    QuickMenuRebornRegisterEventHanlder(SLIDER_ID, QMR_SLIDEBAR_RELEASE_ID, on_slider, NULL);
-    QuickMenuRebornRegisterEventHanlder(TONE_SLIDER_ID, QMR_SLIDEBAR_RELEASE_ID, on_tone, NULL);
+    {
+        static const struct {
+            const char *id, *parent;
+            QMRWidgetType type;
+            float w, h, x;
+        } k_rows[] = {
+            {ROW_ID, NULL, plane, SCE_PLANE_WIDTH, 80, 0},
+            {TITLE_ID, ROW_ID, text, 500, 75, -255},
+            {CHECK_ID, ROW_ID, check_box, 48, 48, 350},
+            {SLIDER_ID, NULL, slidebar, 760, 70, 0},
+            {DETAIL_ID, NULL, text, SCE_PLANE_WIDTH, 50, 0},
+            {TONE_SLIDER_ID, NULL, slidebar, 760, 70, 0},
+            {TONE_LABEL_ID, NULL, text, SCE_PLANE_WIDTH, 50, 0},
+        };
+        int ok = 1;
+        for (unsigned i = 0; ok && i < sizeof k_rows / sizeof k_rows[0]; i++) {
+            if (add(k_rows[i].id, k_rows[i].parent, k_rows[i].type, k_rows[i].w, k_rows[i].h, k_rows[i].x) < 0) {
+                nl_log("quick menu: registering %s failed\n", k_rows[i].id);
+                ok = 0;
+            }
+        }
+        if (ok) {
+            QuickMenuRebornSetWidgetLabel(TITLE_ID, "vitaflux");
+            QuickMenuRebornSetWidgetLabel(DETAIL_ID, "Intensity");
+            QuickMenuRebornSetWidgetLabel(TONE_LABEL_ID, "Tone");
+            QuickMenuRebornAssignOnLoadHandler(on_title_load, TITLE_ID);
+            QuickMenuRebornAssignOnLoadHandler(on_detail_load, DETAIL_ID);
+            QuickMenuRebornAssignOnLoadHandler(on_slider_load, SLIDER_ID);
+            QuickMenuRebornAssignOnLoadHandler(on_tone_load, TONE_SLIDER_ID);
+            QuickMenuRebornAssignOnLoadHandler(on_tone_label_load, TONE_LABEL_ID);
+            if (!have_sep) QuickMenuRebornAssignOnDeleteHandler(on_menu_delete, ROW_ID); /* menu-close notice */
+            QuickMenuRebornAssignDefaultCheckBoxRecall(CHECK_ID);
+            QuickMenuRebornRegisterEventHanlder(CHECK_ID, QMR_BUTTON_RELEASE_ID, on_check, NULL);
+            QuickMenuRebornRegisterEventHanlder(SLIDER_ID, QMR_SLIDEBAR_RELEASE_ID, on_slider, NULL);
+            QuickMenuRebornRegisterEventHanlder(TONE_SLIDER_ID, QMR_SLIDEBAR_RELEASE_ID, on_tone, NULL);
+            nl_log("quick menu: %d entries registered\n", g_created);
+        } else {
+            /* No Quick Menu controls, but Settings and the schedule still work. */
+            remove_widgets();
+            nl_log("quick menu: entries unavailable; Settings and schedule still apply\n");
+        }
+    }
 
     /* The worker sleeps through boot_delay_ms before any kernel call. */
     g_thread = sceKernelCreateThread("VitaFlux", worker, 0x10000100, 0x4000, 0, 0, NULL);

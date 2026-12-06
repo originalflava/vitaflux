@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Quick Menu: if QuickMenuReborn can't create the entries, vitaflux now logs
+  which one failed and keeps running, so Settings and the schedule still tint
+  the screen. Before, it stopped completely without a trace in the log.
+- Quick Menu: the separator line is optional; on builds where its style isn't
+  available it's skipped instead of taking the whole Quick Menu part down.
+
 ## 0.0.4
 
 - Settings plugin: the vitaflux page was missing from Sound & Display in
