@@ -15,21 +15,22 @@ control from the Quick Menu, with 24/7 or scheduled modes in System Settings.
   warm-up and cool-down. Overnight windows like 21:00–07:00 work.
 - Optional **dimming** that deepens as it gets warmer
 - Comes back on by itself after a restart, with a crash guard
-- Tested on PS Vita 2000 only. PS Vita 1000 (OLED) is untested
+- Works on PS Vita 2000 (LCD) and PS Vita 1000 (OLED), firmware 3.60 and 3.65
 - Smooth fades, colours from a real blackbody curve (the redshift/f.lux method)
 
-> **Status: early test version.** Tested on a **PS Vita 2000 (LCD)** only.
-> **Untested on the PS Vita 1000 (OLED)** and on PS TV, so use it there at
-> your own risk. Reports from 1000 owners are welcome: open an issue with your
-> `ux0:data/vitaflux.log`.
+> **Status: early version.** Tested on a **PS Vita 2000 (LCD)**, and by
+> testers on the **PS Vita 1000 (OLED)** on firmware 3.60 and 3.65. Not
+> supported on PS TV. Problems? Open an
+> [issue](https://github.com/originalflava/vitaflux/issues/new/choose) with
+> your logs from `ux0:data/`.
 
 ## Known issues
 
-- **PS Vita 1000, firmware 3.60:** one report of Settings crashing (C2-12828-1)
-  with 0.0.1. 0.0.2 uses much less of Settings' memory and adds a crash guard:
-  if Settings still crashes once, the next launch opens normally without the
-  vitaflux page. The Quick Menu switch and slider keep working. Logs welcome
-  via [Issues](https://github.com/originalflava/vitaflux/issues/new/choose).
+- **Night backlight only works on the PS Vita 2000.** It lowers the LCD
+  backlight; the 1000's OLED screen has no backlight. On a 1000, use **Dim**
+  instead.
+- **PS Vita 1000, firmware 3.60:** opening Settings crashed (C2-12828-1) in
+  0.0.1 and 0.0.2. Fixed in 0.0.4, confirmed by testers.
 
 ## Install
 
@@ -61,6 +62,30 @@ Requirements: HENkaku/Ensō with taiHEN, and
 
 **Don't combine with** other plugins that change screen colours, such as
 VitaBrightEX's filter or VitaDisplayCalibration's colour profiles.
+
+### Troubleshooting
+
+**The vitaflux page is in Settings, but the screen doesn't change and
+there's nothing in the Quick Menu.** The Settings page is only one of the
+three parts. The other two aren't loading:
+
+- `ur0:tai/vitaflux.skprx` must be listed under `*KERNEL` in the config.txt
+  taiHEN actually uses (`ux0:tai/config.txt` if it exists, otherwise
+  `ur0:tai/config.txt`). Without it, nothing can change the screen colours.
+- `vitaflux.suprx` must be in `ur0:QuickMenuReborn/`, not `ur0:tai/`, and
+  not listed in config.txt.
+- QuickMenuReborn **V2.5** must be installed and working: holding PS should
+  show its extra Quick Menu entries.
+- Do a full **reboot** (not just "Refresh taiHEN"). Kernel plugins only load
+  at boot.
+
+`ux0:data/vitaflux.log` tells you which part is missing: no file at all
+means the Quick Menu part never loaded; `kernel status` lines ending in
+`04`/`05` mean the kernel part isn't working.
+
+**Settings crashes after installing.** Remove the `vitaflux_settings.suprx`
+line, reboot, and open an issue with `ux0:data/vitaflux_settings.log`. The
+Quick Menu part keeps working without it.
 
 ### Uninstall / recovery
 
