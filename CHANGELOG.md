@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.0.5
 
 - Quick Menu: if QuickMenuReborn can't create the entries, vitaflux now logs
   which one failed and keeps running, so Settings and the schedule still tint
